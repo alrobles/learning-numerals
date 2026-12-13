@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es" data-base="8">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuaderno Dual Multibase (+, −, ×, ÷) · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+      <div>
+        <h1>Cuaderno Posicional y Numerales Abstractos</h1>
+        <p style="margin-bottom:0;">
+          Resuelve en el sistema elegido a la izquierda (incluyendo <strong>Base 6 Hexal A–F</strong> donde <code>A=0 … F=5</code>, <strong>Base 4 ○ ∣ ═ △</strong> y <strong>Trinario ↓ • ↑</strong>) mientras la cuenta equivalente en <strong>Sistema Decimal</strong> se rellena sola a la derecha.
+        </p>
+      </div>
+
+      <div class="base-bar" id="workBaseBar">
+        <button type="button" class="base-pill" data-b="8" aria-pressed="true"><span class="dot"></span>Octal (8)</button>
+        <button type="button" class="base-pill" data-b="2" aria-pressed="false"><span class="dot"></span>Binario (2)</button>
+        <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>Base 4 (○∣═△)</button>
+        <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>Trinario (↓•↑)</button>
+        <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>Hexal 6 (A–F)</button>
+        <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>Hexadecimal (16)</button>
+        <button type="button" class="base-pill" data-b="10" aria-pressed="false"><span class="dot"></span>Decimal (10)</button>
+      </div>
+    </div>
+
+    <div id="systemBarContainer"></div>
+
+    <section class="workbench">
+      <!-- Escenario Izquierdo: Controles + Pizarrón Dual + Teclado -->
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="opSelector">
+            <button type="button" class="btn-ghost" data-op="add" aria-pressed="true">Suma (+)</button>
+            <button type="button" class="btn-ghost" data-op="sub" aria-pressed="false">Resta (−)</button>
+            <button type="button" class="btn-ghost" data-op="mul" aria-pressed="false">Multiplicación (×)</button>
+            <button type="button" class="btn-ghost" data-op="div" aria-pressed="false">División en Casita (÷)</button>
+          </div>
+
+          <div id="divModeWrap" style="display:none;gap:6px;align-items:center;">
+            <button type="button" class="btn-ghost" id="btnDivWritten" aria-pressed="true">
+              Con resta escrita
+            </button>
+            <button type="button" class="btn-ghost" id="btnDivDirect" aria-pressed="false">
+              Saltando pasos
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Entrada en Vivo en una sola línea compacta -->
+        <div class="recess" style="margin-bottom:14px;padding:10px 14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
+              <div class="field-group">
+                <label for="inpOpA" id="lblOpA">Primero (Octal)</label>
+                <input id="inpOpA" class="num-input" style="width:104px;min-height:40px;" value="37" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label for="inpOpB" id="lblOpB">Segundo (Octal)</label>
+                <input id="inpOpB" class="num-input" style="width:96px;min-height:40px;" value="15" autocomplete="off" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn-primary" id="btnNewRandom" style="padding:8px 14px;min-height:40px;">Nuevo</button>
+              <button type="button" class="btn-ghost" id="btnStepAuto" style="padding:8px 12px;min-height:40px;">1 paso</button>
+              <button type="button" class="btn-ghost" id="btnXray" aria-pressed="false" style="padding:8px 12px;min-height:40px;">Rayos-X ₁₀</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pizarrón Dual: Izquierda Sistema Activo | Derecha Sistema Decimal Automático -->
+        <div class="notebook-stage" id="notebookStage"></div>
+
+        <!-- Banda Rayos-X Decimal opcional -->
+        <div class="xray-band" id="xrayBox" hidden></div>
+
+        <!-- Narrador de 2 líneas con diagnóstico -->
+        <div class="story-box" id="notebookStory" style="margin-top:14px;" aria-live="polite"></div>
+
+        <!-- Teclado en pantalla adaptado al sistema activo -->
+        <div class="keypad" id="keypadMount"></div>
+      </div>
+
+      <!-- Banda Derecha: Ábaco / Balancín Sincronizado + Auxiliar Visual -->
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="chamber">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 class="chamber-title" style="margin:0;" id="abacusMirrorHeading">Espejo en Ábaco de Gravedad</h2>
+            <span class="mono" style="font-size:0.82rem;color:var(--emerald);">Cuaderno == Ábaco</span>
+          </div>
+          <div class="svg-well" id="syncAbacusMount"></div>
+        </div>
+
+        <div class="chamber">
+          <h2 class="chamber-title" id="auxVisTitle" style="margin-bottom:10px;">Tabla de Apoyo</h2>
+          <canvas class="vis-canvas" id="auxCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import { formatInBase, parseInBase } from "./js/radix-core.js";
+    import { formatHex6, getSystemSpec, parseHex6, resolveSystemId, tokensToDisplayString } from "./js/numeral-systems.js";
+    import { planSystemOperation } from "./js/arithmetic-steps.js";
+    import { formatBal3, parseBal3 } from "./js/balanced-ternary.js";
+    import { NotebookGridController } from "./js/notebook-grid-ui.js";
+    import { GravityAbacusView } from "./js/gravity-abacus-svg.js";
+    import {
+      drawBalancedThermometer,
+      drawBaseTableCanvas,
+      drawMultiplesRadar,
+    } from "./js/base-visualizers.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("aritmetica.html");
+
+    const systemBarContainer = document.getElementById("systemBarContainer");
+    const inpOpA = document.getElementById("inpOpA");
+    const inpOpB = document.getElementById("inpOpB");
+    const lblOpA = document.getElementById("lblOpA");
+    const lblOpB = document.getElementById("lblOpB");
+    const divModeWrap = document.getElementById("divModeWrap");
+    const auxCanvas = document.getElementById("auxCanvas");
+    const auxVisTitle = document.getElementById("auxVisTitle");
+    const abacusMirrorHeading = document.getElementById("abacusMirrorHeading");
+
+    let state = {
+      sysId: "8",
+      op: "add",
+      divMode: "written",
+      xray: false,
+      aBig: 31n, // 37_8
+      bBig: 13n, // 15_8
+    };
+
+    function formatOperandForInput(valBig, sysId) {
+      if (sysId === "bal3") return tokensToDisplayString(formatBal3(valBig), "bal3");
+      if (sysId === "hex6") return formatHex6(valBig < 0n ? 0n : valBig);
+      const bNum = getSystemSpec(sysId).radix;
+      return formatInBase(valBig < 0n ? 0n : valBig, bNum);
+    }
+
+    function parseOperandFromInput(rawStr, sysId) {
+      if (sysId === "bal3") return parseBal3(rawStr);
+      if (sysId === "hex6") return parseHex6(rawStr);
+      const bNum = getSystemSpec(sysId).radix;
+      return parseInBase(rawStr, bNum);
+    }
+
+    const abacusView = new GravityAbacusView(document.getElementById("syncAbacusMount"), {
+      base: "8",
+      wheelCount: 6,
+      onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+    });
+
+    const notebook = new NotebookGridController({
+      stageEl: document.getElementById("notebookStage"),
+      keypadEl: document.getElementById("keypadMount"),
+      storyEl: document.getElementById("notebookStory"),
+      xrayEl: document.getElementById("xrayBox"),
+      onStepAbacus: async (action) => {
+        if (!action) return;
+        let evs = [];
+        if (action.mode === "add") {
+          evs = abacusView.engine.injectColumnImpulse("add", action.level, action.amount, "A");
+        } else if (action.mode === "sub") {
+          evs = abacusView.engine.injectColumnImpulse("sub", action.level, action.amount, "A");
+        } else if (action.mode === "mul-shift") {
+          evs = abacusView.engine.applyShiftedM("add", action.shiftK, action.count);
+        } else if (action.mode === "div-step") {
+          evs = abacusView.engine.applyShiftedM("sub", action.shiftK, action.qDigit);
+          if (state.sysId === "bal3") {
+            evs.push(...abacusView.engine.dropSignedMarble("Q", action.shiftK, action.qDigit).events);
+          } else {
+            for (let q = 0; q < action.qDigit; q++) {
+              evs.push(...abacusView.engine.dropSingleAddMarble("Q", action.shiftK).events);
+            }
+          }
+        }
+        await abacusView.animateEvents(evs);
+      },
+      onStateChange: (st) => {
+        refreshAuxiliaryCanvas(st);
+      },
+    });
+
+    function syncAbacusInitial() {
+      abacusView.setBase(state.sysId);
+      if (state.op === "add" || state.op === "sub") {
+        abacusView.setValues({ A: state.aBig, M: state.bBig, Q: 0n });
+      } else if (state.op === "mul") {
+        abacusView.setValues({ A: 0n, M: state.aBig, Q: state.bBig });
+      } else {
+        abacusView.setValues({ A: state.aBig, M: state.bBig, Q: 0n });
+      }
+    }
+
+    function refreshAuxiliaryCanvas(nbState) {
+      if (!nbState || !nbState.plan) return;
+      const sysId = state.sysId;
+      const spec = getSystemSpec(sysId);
+
+      if (state.op === "div" && nbState.plan.divisorBig > 0n) {
+        if (sysId === "bal3") {
+          auxVisTitle.textContent = "Balanza de Alcance (Casita Trinario)";
+          const thermo =
+            nbState.currentStep && nbState.currentStep.thermometer
+              ? nbState.currentStep.thermometer
+              : nbState.plan.steps.find((s) => s.thermometer)?.thermometer || null;
+          drawBalancedThermometer(auxCanvas, thermo, nbState.xrayVisible);
+        } else {
+          auxVisTitle.textContent = `Escalera de Múltiplos (${spec.short})`;
+          const curPartial =
+            nbState.currentStep && nbState.currentStep.partialBig !== undefined
+              ? nbState.currentStep.partialBig
+              : null;
+          drawMultiplesRadar(auxCanvas, nbState.plan.divisorBig, curPartial, sysId, nbState.xrayVisible);
+        }
+      } else {
+        const tableOp = state.op === "mul" ? "mul" : "add";
+        auxVisTitle.textContent =
+          tableOp === "mul" ? `Matriz × (${spec.name})` : `Matriz + (${spec.name})`;
+        let hlA = -1;
+        let hlB = -1;
+        if (nbState.xrayVisible && nbState.currentStep && sysId !== "bal3") {
+          if (typeof nbState.currentStep.da === "number") {
+            hlA = nbState.currentStep.qDigit ?? nbState.currentStep.da;
+            hlB =
+              nbState.currentStep.qDigit !== undefined
+                ? nbState.currentStep.da
+                : nbState.currentStep.db;
+          }
+        }
+        drawBaseTableCanvas(auxCanvas, sysId, tableOp, hlA, hlB);
+      }
+    }
+
+    function reloadAll({ skipInputs = false } = {}) {
+      const sysId = state.sysId;
+      const spec = getSystemSpec(sysId);
+      document.documentElement.setAttribute("data-base", sysId);
+      systemBarContainer.innerHTML = renderSystemStripHTML(sysId);
+      abacusMirrorHeading.textContent =
+        sysId === "bal3" ? "Espejo en Balancín de 3 Topes" : "Espejo en Ábaco de Gravedad";
+
+      // En bal3 la casita usa siempre el modo escrito con balanza de alcance
+      divModeWrap.style.display = state.op === "div" && sysId !== "bal3" ? "flex" : "none";
+
+      lblOpA.textContent =
+        state.op === "div" ? `Dividendo (${spec.short})` : `Primero (${spec.short})`;
+      lblOpB.textContent =
+        state.op === "div" ? `Divisor (${spec.short})` : `Segundo (${spec.short})`;
+
+      // Si cambiamos desde bal3 negativo a un sistema sin signo, normalizamos a magnitudes positivas
+      if (sysId !== "bal3") {
+        if (state.aBig < 0n) state.aBig = -state.aBig;
+        if (state.bBig < 0n) state.bBig = -state.bBig;
+      }
+
+      if (state.op === "sub" && sysId !== "bal3" && state.aBig < state.bBig) {
+        if (!skipInputs) {
+          inpOpA.value = formatOperandForInput(state.aBig, sysId);
+          inpOpB.value = formatOperandForInput(state.bBig, sysId);
+        }
+        const story = document.getElementById("notebookStory");
+        story.className = "story-box alert";
+        story.innerHTML = `<div class="story-title">En ${spec.name} el primero debe ser mayor o igual al segundo</div><p class="story-text">Aquí no hay dígitos negativos propios; si quieres calcular p. ej. 3 − 5 = −2 sin signo externo, elige Trinario (↓•↑).</p>`;
+        return;
+      }
+
+      const plan = planSystemOperation(
+        state.op,
+        state.aBig,
+        state.op === "div" && state.bBig <= 0n ? 1n : state.bBig,
+        sysId,
+        { mode: state.divMode }
+      );
+
+      if (!skipInputs) {
+        inpOpA.value = formatOperandForInput(state.aBig, sysId);
+        inpOpB.value = formatOperandForInput(state.bBig, sysId);
+      }
+
+      syncAbacusInitial();
+      notebook.loadPlan(plan, { xrayVisible: state.xray });
+    }
+
+    function generateFriendlyExercise() {
+      const sysId = state.sysId;
+      const rand = (min, max) => BigInt(Math.floor(Math.random() * (max - min + 1)) + min);
+
+      if (sysId === "bal3") {
+        if (state.op === "add") {
+          state.aBig = rand(2, 20);
+          state.bBig = rand(2, 14);
+        } else if (state.op === "sub") {
+          // Incluye tanto A >= B como A < B (para lucir negativos naturales como 3 - 5 = -2)
+          state.aBig = rand(2, 16);
+          state.bBig = rand(3, 18);
+        } else if (state.op === "mul") {
+          state.aBig = rand(2, 12);
+          state.bBig = rand(2, 7);
+        } else {
+          const d = rand(2, 5);
+          const q = rand(2, 8);
+          const r = rand(0, Number(d) - 1);
+          state.aBig = d * q + r;
+          state.bBig = d;
+        }
+        reloadAll();
+        return;
+      }
+
+      const b = getSystemSpec(sysId).radix;
+      if (state.op === "add") {
+        const max = b <= 4 ? 22 : b === 6 ? 45 : b === 8 ? 63 : 120;
+        state.aBig = rand(b, max);
+        state.bBig = rand(2, Math.max(4, Math.floor(max / 2)));
+      } else if (state.op === "sub") {
+        const max = b <= 4 ? 30 : b === 6 ? 70 : b === 8 ? 120 : 180;
+        const x = rand(b + 2, max);
+        const y = rand(2, Number(x) - 1);
+        state.aBig = x;
+        state.bBig = y;
+      } else if (state.op === "mul") {
+        if (b <= 4) {
+          state.aBig = rand(3, 14);
+          state.bBig = rand(2, 6);
+        } else {
+          state.aBig = rand(b + 1, b * 4 - 1);
+          state.bBig = rand(2, Math.min(b - 1, 7));
+        }
+      } else {
+        const maxDivisor = Math.max(2, b - 1);
+        const d = rand(2, maxDivisor);
+        const q = rand(b, b * 3 + 1);
+        const r = rand(0, Number(d) - 1);
+        state.aBig = d * q + r;
+        state.bBig = d;
+      }
+      reloadAll();
+    }
+
+    document.querySelectorAll("#workBaseBar .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.sysId = resolveSystemId(pill.dataset.b);
+        if (["8", "16", "geo4", "hex6"].includes(state.sysId) && state.op === "div") {
+          state.divMode = "written";
+          document.getElementById("btnDivWritten").setAttribute("aria-pressed", "true");
+          document.getElementById("btnDivDirect").setAttribute("aria-pressed", "false");
+        }
+        document.querySelectorAll("#workBaseBar .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        generateFriendlyExercise();
+      });
+    });
+
+    document.querySelectorAll("#opSelector button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.op = btn.dataset.op;
+        document.querySelectorAll("#opSelector button").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        generateFriendlyExercise();
+      });
+    });
+
+    const btnWritten = document.getElementById("btnDivWritten");
+    const btnDirect = document.getElementById("btnDivDirect");
+    btnWritten.addEventListener("click", () => {
+      state.divMode = "written";
+      btnWritten.setAttribute("aria-pressed", "true");
+      btnDirect.setAttribute("aria-pressed", "false");
+      reloadAll();
+    });
+    btnDirect.addEventListener("click", () => {
+      state.divMode = "direct";
+      btnWritten.setAttribute("aria-pressed", "false");
+      btnDirect.setAttribute("aria-pressed", "true");
+      reloadAll();
+    });
+
+    function handleLiveOperandInput() {
+      const rawA = inpOpA.value.trim();
+      const rawB = inpOpB.value.trim();
+      if (!rawA || !rawB) return;
+      try {
+        const A = parseOperandFromInput(rawA, state.sysId);
+        const B = parseOperandFromInput(rawB, state.sysId);
+        if (state.op === "div" && B <= 0n) {
+          notebook.loadPlan(planSystemOperation("div", A < 0n ? 0n : A, 0n, state.sysId));
+          return;
+        }
+        state.aBig = A;
+        state.bBig = B;
+        reloadAll({ skipInputs: true });
+      } catch (err) {
+        const story = document.getElementById("notebookStory");
+        story.className = "story-box alert";
+        story.innerHTML = `<div class="story-title">Símbolo fuera de ${getSystemSpec(state.sysId).name}</div><p class="story-text">${err.message}</p>`;
+      }
+    }
+
+    inpOpA.addEventListener("input", handleLiveOperandInput);
+    inpOpB.addEventListener("input", handleLiveOperandInput);
+
+    document.getElementById("btnNewRandom").addEventListener("click", generateFriendlyExercise);
+    document.getElementById("btnStepAuto").addEventListener("click", () => notebook.autoSolveCurrentStep());
+
+    const btnXray = document.getElementById("btnXray");
+    btnXray.addEventListener("click", () => {
+      state.xray = !state.xray;
+      btnXray.setAttribute("aria-pressed", String(state.xray));
+      notebook.setXray(state.xray);
+    });
+
+    window.addEventListener("numerals:theme", () => {
+      refreshAuxiliaryCanvas(notebook.getCurrentState());
+    });
+
+    // Parámetros por URL (?sys=bal3&op=sub&a=10&b=1TT o ?base=geo4&op=add&a=31&b=23)
+    const params = new URLSearchParams(window.location.search);
+    const urlSys = params.get("sys") || params.get("base");
+    if (urlSys) {
+      try {
+        state.sysId = resolveSystemId(urlSys);
+        document.querySelectorAll("#workBaseBar .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(resolveSystemId(p.dataset.b) === state.sysId));
+        });
+      } catch {
+        // Ignorar sistema inválido
+      }
+    }
+    if (params.has("op")) {
+      const qop = params.get("op");
+      if (["add", "sub", "mul", "div"].includes(qop)) {
+        state.op = qop;
+        document.querySelectorAll("#opSelector button").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b.dataset.op === qop));
+        });
+      }
+    }
+    if (params.has("a") && params.has("b")) {
+      try {
+        state.aBig = parseOperandFromInput(params.get("a"), state.sysId);
+        state.bBig = parseOperandFromInput(params.get("b"), state.sysId);
+      } catch {
+        generateFriendlyExercise();
+      }
+    } else if (urlSys || params.has("op")) {
+      generateFriendlyExercise();
+    }
+
+    reloadAll();
+  </script>
+</body>
+</html>

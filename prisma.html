@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es" data-base="geo4">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prisma de Bits y Puente Hexal → Hexadecimal · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <div style="margin-bottom:20px;">
+      <h1>Prisma de Conversión y Puente Hexal (A–F) → Hexadecimal</h1>
+      <p>
+        Como <code>4 = 2²</code>, <code>8 = 2³</code> y <code>16 = 2⁴ = 4²</code>, <strong>2 bits forman 1 símbolo de Base 4 (○ ∣ ═ △)</strong>, <strong>2 símbolos de Base 4 forman 1 cifra Hexadecimal</strong> y <strong>3 bits forman 1 cifra Octal</strong>. En cambio, <strong>Base 6 Hexal (A=0 … F=5)</strong>, Trinario (3) y Base 10 no son potencias de 2 y usan escalera de divisiones.
+      </p>
+    </div>
+
+    <div id="prismaStripHost"></div>
+
+    <section class="workbench">
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <h2 class="chamber-title" style="margin:0;">Acoplador Directo de 12 Bits (0 a 4095₁₀)</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label for="prismaDecInput" style="font-size:0.86rem;font-weight:700;color:var(--ink-silver);">Decimal:</label>
+            <input id="prismaDecInput" class="num-input" style="width:118px;" value="2565" />
+          </div>
+        </div>
+
+        <div id="couplerMount"></div>
+
+        <div class="story-box" style="margin-top:16px;">
+          <div class="story-title">Cadena exacta: Binario → Base 4 → Hexadecimal</div>
+          <p class="story-text" id="prismaContrastText"></p>
+        </div>
+
+        <div class="recess" style="margin-top:14px;border-color:rgba(244,114,182,0.4);">
+          <div style="font-size:0.9rem;font-weight:700;color:var(--ink-ivory);margin-bottom:8px;">
+            Empalme Alfabético (+10): de Base 6 Hexal a Base 16 Hexadecimal
+          </div>
+          <p style="font-size:0.86rem;color:var(--ink-silver);margin:0 0 10px;">
+            En <strong>Hexal (Base 6)</strong> entrenas las 6 letras solas desde cero (<code>A=0 … F=5</code>). Al pasar a <strong>Hexadecimal (Base 16)</strong> colocas primero <code>0–9</code> y recorres esas mismas 6 letras exactamente <strong>+10 lugares</strong>:
+          </p>
+          <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center;" class="mono">
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">A</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>0</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>10</strong></div>
+            </div>
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">B</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>1</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>11</strong></div>
+            </div>
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">C</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>2</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>12</strong></div>
+            </div>
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">D</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>3</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>13</strong></div>
+            </div>
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">E</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>4</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>14</strong></div>
+            </div>
+            <div style="padding:6px 4px;border-radius:8px;background:var(--surface-chamber);border:1px solid var(--hairline);">
+              <div style="font-size:1.1rem;font-weight:700;color:var(--base-6);">F</div>
+              <div style="font-size:0.74rem;color:var(--ink-silver);">Hexal <strong>5</strong></div>
+              <div style="font-size:0.74rem;color:var(--base-16);">Hex <strong>15</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <h2 class="chamber-title" style="margin:0;">Escalera de Divisiones Sucesivas</h2>
+          <div class="base-bar" id="ladderBaseBar">
+            <button type="button" class="base-pill" data-b="geo4" aria-pressed="true"><span class="dot"></span>÷ 4 (GEO4)</button>
+            <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>÷ 3 (BAL3)</button>
+            <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>÷ 6 (HEX6)</button>
+            <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>÷ 8 (OCT)</button>
+            <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>÷ 16 (HEX)</button>
+            <button type="button" class="base-pill" data-b="2" aria-pressed="false"><span class="dot"></span>÷ 2 (BIN)</button>
+          </div>
+        </div>
+
+        <p style="font-size:0.94rem;">
+          Divide entre la base hasta llegar a cociente <code>0</code> y <strong>lee los restos de abajo hacia arriba ↑</strong>. En Trinario Balanceado los restos permitidos son <code>−1 (↓)</code>, <code>0 (•)</code> y <code>+1 (↑)</code>.
+        </p>
+
+        <div id="ladderMount" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import { convertAllBases, euclideanDivisionLadder } from "./js/radix-core.js";
+    import { getSystemSpec, renderGlyphSVG, tokensToDisplayString } from "./js/numeral-systems.js";
+    import { balancedDivisionLadder, formatBal3 } from "./js/balanced-ternary.js";
+    import { renderPrismaBitCoupler } from "./js/base-visualizers.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("prisma.html");
+
+    let valueBig = 2565n;
+    let ladderSys = "geo4";
+
+    const decInp = document.getElementById("prismaDecInput");
+    const couplerMount = document.getElementById("couplerMount");
+    const ladderMount = document.getElementById("ladderMount");
+    const contrastText = document.getElementById("prismaContrastText");
+    const stripHost = document.getElementById("prismaStripHost");
+
+    function renderAll() {
+      decInp.value = valueBig.toString(10);
+      document.documentElement.setAttribute("data-base", ladderSys);
+      stripHost.innerHTML = renderSystemStripHTML(ladderSys);
+
+      renderPrismaBitCoupler(couplerMount, valueBig, (bitPos) => {
+        const mask = 1n << BigInt(bitPos);
+        valueBig = valueBig ^ mask;
+        sound.playKeyOk(bitPos % 4, 4);
+        renderAll();
+      });
+
+      const all = convertAllBases(valueBig);
+      const geoDisp = tokensToDisplayString(all[4], "geo4");
+      const hex6Disp = tokensToDisplayString(all[6], "hex6");
+      const balDisp = tokensToDisplayString(formatBal3(valueBig), "bal3");
+      contrastText.innerHTML = `El mismo número vale <strong>${all[10]}₁₀</strong>, en Base 4 es <strong>${geoDisp}₄</strong>, en Hexal es <strong>${hex6Disp}₆</strong>, en Hexadecimal es <strong>${all[16]}₁₆</strong>, en Octal <strong>${all[8]}₈</strong> y en Trinario <strong>${balDisp}₃±</strong>.`;
+
+      const spec = getSystemSpec(ladderSys);
+      if (ladderSys === "bal3") {
+        const ladder = balancedDivisionLadder(valueBig);
+        ladderMount.innerHTML =
+          ladder.steps
+            .map(
+              (st, idx) => `
+            <div class="recess" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;">
+              <span class="mono" style="font-size:0.94rem;">
+                Paso ${idx + 1}: <strong>${st.dividend.toString(10)}</strong> = 3 × <strong>${st.quotient.toString(10)}</strong> + (${st.remainder})
+              </span>
+              <span class="mono" style="font-size:1rem;font-weight:700;color:var(--base-bal3);display:inline-flex;align-items:center;gap:6px;">
+                resto ${renderGlyphSVG("bal3", st.remainderChar, 20)} (${st.remainder}) ↑
+              </span>
+            </div>
+          `
+            )
+            .join("") +
+          `<div class="story-box verified" style="margin-top:6px;">
+            <div class="story-title">Restos balanceados de abajo hacia arriba ↑</div>
+            <p class="story-text mono" style="font-size:1.15rem;color:var(--ink-ivory);">${valueBig.toString(10)}₁₀ = <strong>${ladder.displayStr}${spec.sub}</strong></p>
+          </div>`;
+      } else {
+        const bNum = getSystemSpec(ladderSys).radix;
+        const ladder = euclideanDivisionLadder(valueBig, bNum);
+        const resDisp = tokensToDisplayString(ladder.resultStr, ladderSys);
+        ladderMount.innerHTML =
+          ladder.steps
+            .map((st, idx) => {
+              const remBadge =
+                ladderSys === "geo4"
+                  ? `<span style="display:inline-flex;color:var(--base-4);">${renderGlyphSVG("geo4", st.remainderChar, 20)}</span> (${st.remainder})`
+                  : ladderSys === "hex6"
+                  ? `<strong style="color:var(--base-6);">${tokensToDisplayString(st.remainderChar, "hex6")}</strong> (${st.remainder})`
+                  : `${st.remainderChar}${bNum === 16 && st.remainder >= 10 ? ` (${st.remainder})` : ""}`;
+              return `
+                <div class="recess" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;">
+                  <span class="mono" style="font-size:0.94rem;">
+                    Paso ${idx + 1}: <strong>${st.dividend.toString(10)}</strong> ÷ ${st.divisor} = <strong>${st.quotient.toString(10)}</strong>
+                  </span>
+                  <span class="mono" style="font-size:1.02rem;font-weight:700;color:var(--active-accent);display:inline-flex;align-items:center;gap:6px;">
+                    resto ${remBadge} ↑
+                  </span>
+                </div>
+              `;
+            })
+            .join("") +
+          `<div class="story-box verified" style="margin-top:6px;">
+            <div class="story-title">Restos leídos de abajo hacia arriba ↑</div>
+            <p class="story-text mono" style="font-size:1.15rem;color:var(--ink-ivory);">${valueBig.toString(10)}₁₀ = <strong>${resDisp}${spec.sub}</strong></p>
+          </div>`;
+      }
+    }
+
+    decInp.addEventListener("input", () => {
+      const clean = decInp.value.replace(/\D/g, "");
+      const num = clean ? BigInt(clean) : 0n;
+      valueBig = num > 4095n ? 4095n : num;
+      renderAll();
+    });
+
+    document.querySelectorAll("#ladderBaseBar .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        ladderSys = pill.dataset.b;
+        document.querySelectorAll("#ladderBaseBar .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        renderAll();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es" data-base="10">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ábaco y Balancín de Gravedad · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:20px;">
+      <div>
+        <h1>Ábaco de Ruedas y Balancín Trinario</h1>
+        <p style="margin-bottom:0;">
+          Haz clic en cualquier rueda o balancín para sumar <code>+1</code> (o <code>Shift + clic</code> para <code>−1</code>). Prueba las ruedas alfabéticas de <strong>Base 6 Hexal (A=0 … F=5)</strong>, <strong>Base 4 (○ ∣ ═ △)</strong> y el <strong>Balancín Simétrico de 3 Topes (↓ • ↑)</strong>.
+        </p>
+      </div>
+
+      <div class="base-bar" id="abacusBaseSelector">
+        <button type="button" class="base-pill" data-b="10" aria-pressed="true"><span class="dot"></span>Base 10</button>
+        <button type="button" class="base-pill" data-b="2" aria-pressed="false"><span class="dot"></span>Base 2</button>
+        <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>Base 4 (○∣═△)</button>
+        <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>Trinario (↓•↑)</button>
+        <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>Hexal 6 (A–F)</button>
+        <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>Base 8</button>
+        <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>Base 16</button>
+      </div>
+    </div>
+
+    <div id="abacusStripHost"></div>
+
+    <section class="workbench">
+      <div class="chamber">
+        <div class="svg-well" id="abacusSvgMount"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="chamber">
+          <h2 class="chamber-title">Controles Físicos y Operaciones</h2>
+
+          <div class="field-row" style="margin-bottom:14px;">
+            <div class="field-group">
+              <label for="regAInp">Acumulador A</label>
+              <input id="regAInp" class="num-input" value="9" />
+            </div>
+            <div class="field-group">
+              <label for="regMInp">Memoria M</label>
+              <input id="regMInp" class="num-input" value="1" />
+            </div>
+            <button type="button" class="btn-ghost" id="btnLoadRegs">Cargar</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+            <button type="button" class="btn-primary" id="btnDropPlus1">+1 en piso ×1</button>
+            <button type="button" class="btn-ghost" id="btnDropMinus1">−1 en piso ×1</button>
+            <button type="button" class="btn-ghost" id="btnResetZero">Vaciar (A = 0)</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+            <button type="button" class="btn-ghost" id="btnRunAdd">Ejecutar A + M</button>
+            <button type="button" class="btn-ghost" id="btnRunSub">Ejecutar A − M</button>
+            <button type="button" class="btn-ghost" id="btnRunMul">Multiplicar M × A</button>
+            <button type="button" class="btn-ghost" id="btnRunDiv">Dividir A ÷ M</button>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <div style="font-size:0.84rem;font-weight:700;color:var(--ink-silver);margin-bottom:6px;">
+              Experimentos listos para soltar:
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn-ghost exp-preset" data-b="geo4" data-a="33" data-m="1">Base 4: △△ + ∣ (cascada)</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="bal3" data-a="1" data-m="1">Trinario: ↑ + ↑ (→ ↑↓ = 2)</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="bal3" data-a="10" data-m="1TT">Trinario: 3 − 5 (→ ↓↑ = −2)</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="hex6" data-a="FF" data-m="B">Hexal 6: FF + B (→ BAA)</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="8" data-a="77" data-m="1">Base 8: 77₈ + 1</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="16" data-a="FF" data-m="1">Base 16: FF₁₆ + 1</button>
+            </div>
+          </div>
+
+          <div class="story-box" id="abacusStory" aria-live="polite">
+            <div class="story-title">Listo en Tierra Firme (Base 10)</div>
+            <p class="story-text">El piso superior tiene un 9: suelta +1 canica y observa cómo vuelve a 0 y cae 1 canica al piso ×10.</p>
+          </div>
+        </div>
+
+        <div class="chamber">
+          <h2 class="chamber-title">Zoom 1-Pieza en Cámara Lenta</h2>
+          <p style="font-size:0.92rem;">
+            Observa de cerca cómo la rueda dentada o el balancín simétrico envía una canica al piso inferior.
+          </p>
+          <div class="svg-well" id="zoomSvgMount"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button type="button" class="btn-primary" id="btnZoomPlus">Soltar +1 lento</button>
+            <button type="button" class="btn-ghost" id="btnZoomMinus">Soltar −1 lento</button>
+          </div>
+          <p class="story-text" id="zoomStory" style="margin-top:10px;font-size:0.92rem;color:var(--ink-ivory);">
+            La pieza está a un paso de soltar acarreo. Pulsa «Soltar +1 lento».
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import { formatInBase, parseInBase } from "./js/radix-core.js";
+    import { formatHex6, getSystemSpec, parseHex6, resolveSystemId, tokensToDisplayString } from "./js/numeral-systems.js";
+    import { simulateGravityAbacus } from "./js/arithmetic-steps.js";
+    import { formatBal3, parseBal3, simulateBalancedAbacus } from "./js/balanced-ternary.js";
+    import { GravityAbacusView, SingleWheelZoomView } from "./js/gravity-abacus-svg.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("abaco.html");
+    const stripHost = document.getElementById("abacusStripHost");
+    const storyEl = document.getElementById("abacusStory");
+    const regAInp = document.getElementById("regAInp");
+    const regMInp = document.getElementById("regMInp");
+
+    function setNarrative(title, text, alert = false) {
+      storyEl.className = alert ? "story-box alert" : "story-box";
+      storyEl.innerHTML = `<div class="story-title">${title}</div><p class="story-text">${text}</p>`;
+    }
+
+    function formatForSys(valBig, sysId) {
+      if (sysId === "bal3") return tokensToDisplayString(formatBal3(valBig), "bal3");
+      if (sysId === "hex6") return formatHex6(valBig < 0n ? 0n : valBig);
+      const bNum = getSystemSpec(sysId).radix;
+      return formatInBase(valBig < 0n ? 0n : valBig, bNum);
+    }
+
+    function parseForSys(rawStr, sysId) {
+      if (sysId === "bal3") return parseBal3(rawStr);
+      if (sysId === "hex6") return parseHex6(rawStr);
+      const bNum = getSystemSpec(sysId).radix;
+      return parseInBase(rawStr, bNum);
+    }
+
+    const abacus = new GravityAbacusView(document.getElementById("abacusSvgMount"), {
+      base: "10",
+      wheelCount: 6,
+      onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+      onChange: () => {
+        regAInp.value = formatForSys(abacus.engine.getRegisterBigInt("A"), abacus.systemId);
+        regMInp.value = formatForSys(abacus.engine.getRegisterBigInt("M"), abacus.systemId);
+      },
+    });
+    abacus.setValues({ A: 9n, M: 1n, Q: 0n });
+
+    const zoomView = new SingleWheelZoomView(document.getElementById("zoomSvgMount"), {
+      base: "10",
+      onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+      onNarrative: (msg) => {
+        document.getElementById("zoomStory").textContent = msg;
+      },
+    });
+
+    function switchSystem(sysRaw) {
+      const sysId = resolveSystemId(sysRaw);
+      const spec = getSystemSpec(sysId);
+      document.documentElement.setAttribute("data-base", sysId);
+      stripHost.innerHTML = renderSystemStripHTML(sysId);
+      abacus.setBase(sysId);
+      zoomView.setBase(sysId);
+      regAInp.value = formatForSys(abacus.engine.getRegisterBigInt("A"), sysId);
+      regMInp.value = formatForSys(abacus.engine.getRegisterBigInt("M"), sysId);
+      document.querySelectorAll("#abacusBaseSelector .base-pill").forEach((p) => {
+        p.setAttribute("aria-pressed", String(p.dataset.b === sysId));
+      });
+      setNarrative(
+        `Modo activo: ${spec.name}`,
+        sysId === "bal3"
+          ? "Cada piso es un balancín de 3 topes (↓ = −1, • = 0, ↑ = +1). Dos canicas iguales voltean el balancín y envían 1 al piso ×3."
+          : `Cada rueda tiene ${spec.radix} posiciones. Al completar ${spec.radix} unidades cae 1 canica al siguiente piso.`
+      );
+    }
+
+    document.querySelectorAll("#abacusBaseSelector .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => switchSystem(pill.dataset.b));
+    });
+
+    function readInputsToAbacus() {
+      const sysId = abacus.systemId;
+      const A = parseForSys(regAInp.value, sysId);
+      const M = parseForSys(regMInp.value, sysId);
+      const overflow = abacus.setValues({ A, M, Q: 0n });
+      return { A, M, sysId, overflow };
+    }
+
+    document.getElementById("btnLoadRegs").addEventListener("click", () => {
+      try {
+        const { A, M, sysId, overflow } = readInputsToAbacus();
+        const spec = getSystemSpec(sysId);
+        setNarrative(
+          overflow ? "Cargado con aviso de capacidad" : "Registros cargados",
+          `A = ${formatForSys(A, sysId)}${spec.sub} (${A}₁₀), M = ${formatForSys(M, sysId)}${spec.sub} (${M}₁₀).`,
+          overflow
+        );
+      } catch (err) {
+        setNarrative("Revisa la entrada", err.message, true);
+      }
+    });
+
+    document.getElementById("btnDropPlus1").addEventListener("click", async () => {
+      const res = abacus.engine.dropSingleAddMarble("A", 0);
+      await abacus.animateEvents(res.events);
+      const sysId = abacus.systemId;
+      const spec = getSystemSpec(sysId);
+      const curA = abacus.engine.getRegisterBigInt("A");
+      regAInp.value = formatForSys(curA, sysId);
+      setNarrative("Impulso +1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+    });
+
+    document.getElementById("btnDropMinus1").addEventListener("click", async () => {
+      const sysId = abacus.systemId;
+      const curBefore = abacus.engine.getRegisterBigInt("A");
+      if (sysId !== "bal3" && curBefore === 0n) {
+        setNarrative("Acumulador vacío en sistema sin signo", "Cambia a Trinario Balanceado (↓•↑) si quieres bajar de 0 a números negativos sin desborde.", true);
+      }
+      const res = abacus.engine.dropSingleSubMarble("A", 0);
+      await abacus.animateEvents(res.events);
+      const spec = getSystemSpec(sysId);
+      const curA = abacus.engine.getRegisterBigInt("A");
+      regAInp.value = formatForSys(curA, sysId);
+      setNarrative("Impulso −1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+    });
+
+    document.getElementById("btnResetZero").addEventListener("click", () => {
+      abacus.setValues({ A: 0n, M: abacus.engine.getRegisterBigInt("M"), Q: 0n });
+      regAInp.value = formatForSys(0n, abacus.systemId);
+      setNarrative("Acumulador en equilibrio", "Todos los pisos de A están en cero.");
+    });
+
+    async function runFullOp(op) {
+      try {
+        const { A, M, sysId } = readInputsToAbacus();
+        const spec = getSystemSpec(sysId);
+
+        if (sysId !== "bal3" && op === "sub" && A < M) {
+          setNarrative(
+            "Sustraendo mayor que A",
+            "En ruedas sin signo A debe ser mayor o igual que M. Prueba en Trinario Balanceado (↓•↑) para ver cómo sale un negativo directo.",
+            true
+          );
+          return;
+        }
+
+        const sim =
+          sysId === "bal3"
+            ? simulateBalancedAbacus(op, op === "mul" ? M : A, op === "mul" ? A : M, abacus.wheelCount)
+            : simulateGravityAbacus(
+                op,
+                op === "mul" ? M : A,
+                op === "mul" ? A : M,
+                spec.radix,
+                abacus.wheelCount
+              );
+
+        abacus.engine = sim.engine;
+        await abacus.animateEvents(sim.events);
+        regAInp.value = formatForSys(sim.resultA, sysId);
+
+        if (op === "div") {
+          if (sim.DE) {
+            setNarrative("Alarma física #DE", "División entre 0 bloqueada: M no puede ser 0.", true);
+          } else {
+            setNarrative(
+              "División completada",
+              `Cociente en Q = ${formatForSys(sim.resultQ, sysId)}${spec.sub} (${sim.resultQ}₁₀) · Resto en A = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`
+            );
+          }
+        } else {
+          const sym = op === "add" ? "+" : op === "sub" ? "−" : "×";
+          setNarrative(
+            `Resultado = ${formatForSys(sim.resultA, sysId)}${spec.sub}`,
+            `${formatForSys(A, sysId)}${spec.sub} ${sym} ${formatForSys(M, sysId)}${spec.sub} = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`
+          );
+        }
+      } catch (err) {
+        setNarrative("Aviso", err.message, true);
+      }
+    }
+
+    document.getElementById("btnRunAdd").addEventListener("click", () => runFullOp("add"));
+    document.getElementById("btnRunSub").addEventListener("click", () => runFullOp("sub"));
+    document.getElementById("btnRunMul").addEventListener("click", () => runFullOp("mul"));
+    document.getElementById("btnRunDiv").addEventListener("click", () => runFullOp("div"));
+
+    document.querySelectorAll(".exp-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sys = btn.dataset.b;
+        switchSystem(sys);
+        regAInp.value = tokensToDisplayString(btn.dataset.a, sys);
+        regMInp.value = tokensToDisplayString(btn.dataset.m, sys);
+        readInputsToAbacus();
+        setNarrative(
+          `Experimento cargado en ${getSystemSpec(sys).name}`,
+          `Pulsa «Ejecutar A + M» o «Ejecutar A − M» para ver las canicas en movimiento.`
+        );
+      });
+    });
+
+    document.getElementById("btnZoomPlus").addEventListener("click", () => zoomView.stepWheel(1));
+    document.getElementById("btnZoomMinus").addEventListener("click", () => zoomView.stepWheel(-1));
+  </script>
+</body>
+</html>

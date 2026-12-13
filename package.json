@@ -1,0 +1,31 @@
+{
+  "name": "learning-numerals",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ángel Luis Robles Fernández",
+  "description": "Laboratorio web interactivo para aprender 7 sistemas numéricos (Decimal, Binario, Trinario Balanceado, Base 4 Geométrica, Base 6 Hexal A-F, Octal y Hexadecimal) con Cuaderno Dual (+, −, ×, ÷) y Ábaco de Gravedad.",
+  "homepage": "https://alrobles.github.io/learning-numerals/",
+  "keywords": [
+    "arithmetics",
+    "numeral-systems",
+    "radix",
+    "binary",
+    "balanced-ternary",
+    "hexal",
+    "hexadecimal",
+    "education",
+    "abacus"
+  ],
+  "scripts": {
+    "test": "node tests/check.js",
+    "serve": "python3 scripts/serve.py 8090"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alrobles/learning-numerals.git"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

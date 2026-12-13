@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es" data-base="10">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bases y Gravedad · 7 Sistemas Numéricos y Aritmética Multibase</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <section class="hero-split">
+      <div>
+        <h1>Un mismo número, siete relojes distintos</h1>
+        <p>
+          Una cantidad no depende del dibujo de sus cifras. Aquí exploras <strong>Decimal (10)</strong>, <strong>Binario (2)</strong>, <strong>Octal (8)</strong> y <strong>Hexadecimal (16)</strong>, más tres sistemas simbólicos: <strong>Base 4 Geométrica (○ ∣ ═ △)</strong>, <strong>Trinario Balanceado (↓ • ↑)</strong> y <strong>Base 6 Hexal (A–F, donde A=0 … F=5)</strong> para dominar las letras antes de empatarlas (+10) con Hexadecimal.
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin:22px 0;">
+          <a class="btn-primary" href="aritmetica.html">
+            Abrir Cuaderno Dual + − × ÷
+          </a>
+          <a class="btn-ghost" href="abaco.html">
+            Probar Ábaco y Balancín
+          </a>
+        </div>
+
+        <div class="recess" style="margin-top:18px;">
+          <div style="font-size:0.88rem;font-weight:700;color:var(--ink-ivory);margin-bottom:8px;">
+            Números clave para comparar al instante:
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;" id="presetButtons">
+            <button type="button" class="btn-ghost preset-val" data-v="4">4 (nace ∣○₄)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="5">5 (F₆ en Hexal · ↑↓↓ bal3)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="-5">−5 (es ↓↑↑ en bal3)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="6">6 (nace BA₆)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="15">15 (CD₆ = F₁₆)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="42">42 (BBA₆)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <h2 class="chamber-title" style="margin:0;">Convertidor de 7 Sistemas en Vivo</h2>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-ghost" id="btnDecMinus">−1 canica</button>
+            <button type="button" class="btn-primary" id="btnDecPlus">+1 canica</button>
+          </div>
+        </div>
+
+        <div id="systemStripHost"></div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;" id="sixSystemsInputs">
+          <div class="recess" style="border-color:rgba(229,179,57,0.45);">
+            <label for="inpSys10" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-10);margin-bottom:6px;">
+              Decimal · Base 10 (admite −)
+            </label>
+            <input id="inpSys10" class="num-input" style="width:100%;" value="42" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(45,212,191,0.45);">
+            <label for="inpSys2" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-2);margin-bottom:6px;">
+              Binario · Base 2 (0–1)
+            </label>
+            <input id="inpSys2" class="num-input" style="width:100%;" value="101010" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(163,230,53,0.45);">
+            <label for="inpSysGeo4" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-4);margin-bottom:6px;">
+              Base 4 Geométrica (0–3 / ○∣═△)
+            </label>
+            <input id="inpSysGeo4" class="num-input" style="width:100%;" value="═∣═" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(192,132,252,0.45);">
+            <label for="inpSysBal3" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-bal3);margin-bottom:6px;">
+              Trinario Balanceado (↓•↑ / T01)
+            </label>
+            <input id="inpSysBal3" class="num-input" style="width:100%;" value="↑↓↓↑•" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(244,114,182,0.45);">
+            <label for="inpSysHex6" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-6);margin-bottom:6px;">
+              Base 6 Hexal · Letras A–F (A=0 … F=5)
+            </label>
+            <input id="inpSysHex6" class="num-input" style="width:100%;" value="BBA" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(56,189,248,0.45);">
+            <label for="inpSys8" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-8);margin-bottom:6px;">
+              Octal · Base 8 (0–7)
+            </label>
+            <input id="inpSys8" class="num-input" style="width:100%;" value="52" autocomplete="off" />
+          </div>
+
+          <div class="recess" style="border-color:rgba(251,146,60,0.45);">
+            <label for="inpSys16" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-16);margin-bottom:6px;">
+              Hexadecimal · Base 16 (0–F)
+            </label>
+            <input id="inpSys16" class="num-input" style="width:100%;" value="2A" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="convAlert" class="story-box alert" style="margin-top:12px;" hidden></div>
+
+        <div style="margin-top:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <span style="font-size:0.9rem;font-weight:700;color:var(--ink-ivory);">Ver pisos de potencias en:</span>
+            <div class="base-bar" id="floorBaseSelector">
+              <button type="button" class="base-pill" data-b="10" aria-pressed="true"><span class="dot"></span>DEC</button>
+              <button type="button" class="base-pill" data-b="2" aria-pressed="false"><span class="dot"></span>BIN</button>
+              <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>GEO4</button>
+              <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>BAL3</button>
+              <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>HEX6</button>
+              <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>OCT</button>
+              <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>HEX</button>
+            </div>
+          </div>
+
+          <div class="floors-row" id="floorsContainer"></div>
+          <div class="mono" id="floorsSumEquation" style="margin-top:10px;font-size:0.94rem;color:var(--ink-silver);text-align:right;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Recorrido de Talleres</h2>
+      <div class="workshop-showcase">
+        <a class="workshop-entry" href="aritmetica.html">
+          <div>
+            <h3>Cuaderno Dual: Sistema Activo ↔ Decimal Automático (+, −, ×, ÷)</h3>
+            <p>
+              Resuelve cuentas en Binario, Base 4 Geométrica (○ ∣ ═ △), Trinario Balanceado (↓ • ↑), Base 6 Hexal (A–F), Octal o Hexadecimal a la izquierda mientras la misma cuenta en Sistema Decimal se rellena sola a la derecha.
+            </p>
+          </div>
+          <span class="btn-primary" style="align-self:flex-start;">Entrar al Cuaderno →</span>
+        </a>
+
+        <div class="workshop-stack">
+          <a class="workshop-entry" href="abaco.html">
+            <div>
+              <h3>Ábaco de Ruedas y Balancín Trinario</h3>
+              <p>Observa cómo giran las ruedas geométricas de 4 caras y cómo el balancín de 3 topes equilibra pesos dorados (+1) y contrapesos celestes (−1).</p>
+            </div>
+            <span style="font-weight:700;color:var(--base-bal3);">Explorar física →</span>
+          </a>
+
+          <a class="workshop-entry" href="prisma.html">
+            <div>
+              <h3>Prisma de Bits (2 ↔ 4 ↔ 8 ↔ 16)</h3>
+              <p>Descubre por qué 2 bits forman 1 símbolo de Base 4, y por qué 2 símbolos de Base 4 forman exactamente 1 cifra Hexadecimal.</p>
+            </div>
+            <span style="font-weight:700;color:var(--base-4);">Abrir Prisma →</span>
+          </a>
+
+          <a class="workshop-entry" href="retos.html">
+            <div>
+              <h3>Expedición de 11 Misiones</h3>
+              <p>Recorre los 7 sistemas numéricos —incluyendo el puente de Base 6 Hexal (A=0…F=5) hacia Hexadecimal (A=10…F=15)— con diagnóstico específico.</p>
+            </div>
+            <span style="font-weight:700;color:var(--base-10);">Iniciar misión →</span>
+          </a>
+
+          <div class="workshop-entry" style="opacity:0.92;">
+            <div>
+              <h3>Puente con Silicio y ALU</h3>
+              <p>El volteo de flechas del Trinario Balanceado anticipa cómo una computadora real resta sumando en <code>learning-assembler</code>.</p>
+            </div>
+            <span class="mono" style="font-size:0.84rem;color:var(--base-16);">Conectado con ALU</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import { convertAllBases, decomposeFloors, parseInBase } from "./js/radix-core.js";
+    import { formatHex6, getSystemSpec, parseHex6, renderGlyphSVG, tokensToDisplayString } from "./js/numeral-systems.js";
+    import { decomposeBal3Floors, formatBal3, parseBal3 } from "./js/balanced-ternary.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("index.html");
+
+    let currentBig = 42n;
+    let activeSys = "10";
+
+    const inputs = {
+      "10": document.getElementById("inpSys10"),
+      "2": document.getElementById("inpSys2"),
+      geo4: document.getElementById("inpSysGeo4"),
+      bal3: document.getElementById("inpSysBal3"),
+      hex6: document.getElementById("inpSysHex6"),
+      "8": document.getElementById("inpSys8"),
+      "16": document.getElementById("inpSys16"),
+    };
+    const alertBox = document.getElementById("convAlert");
+    const floorsContainer = document.getElementById("floorsContainer");
+    const floorsSumEquation = document.getElementById("floorsSumEquation");
+    const stripHost = document.getElementById("systemStripHost");
+
+    function syncUI(skipKey = null) {
+      alertBox.hidden = true;
+      document.documentElement.setAttribute("data-base", activeSys);
+      stripHost.innerHTML = renderSystemStripHTML(activeSys);
+
+      if (skipKey !== "10") inputs["10"].value = currentBig.toString(10);
+      if (skipKey !== "bal3") {
+        inputs.bal3.value = tokensToDisplayString(formatBal3(currentBig), "bal3");
+      }
+
+      if (currentBig >= 0n) {
+        const all = convertAllBases(currentBig);
+        if (skipKey !== "2") inputs["2"].value = all[2];
+        if (skipKey !== "geo4") inputs.geo4.value = tokensToDisplayString(all[4], "geo4");
+        if (skipKey !== "hex6") inputs.hex6.value = formatHex6(currentBig);
+        if (skipKey !== "8") inputs["8"].value = all[8];
+        if (skipKey !== "16") inputs["16"].value = all[16];
+      } else {
+        // Para números negativos mostramos prefijo '-' en sistemas sin signo y nativo sin signo menos en bal3
+        const allAbs = convertAllBases(-currentBig);
+        if (skipKey !== "2") inputs["2"].value = `-${allAbs[2]}`;
+        if (skipKey !== "geo4") inputs.geo4.value = `-${tokensToDisplayString(allAbs[4], "geo4")}`;
+        if (skipKey !== "hex6") inputs.hex6.value = `-${formatHex6(-currentBig)}`;
+        if (skipKey !== "8") inputs["8"].value = `-${allAbs[8]}`;
+        if (skipKey !== "16") inputs["16"].value = `-${allAbs[16]}`;
+      }
+
+      // Renderizar pisos del sistema seleccionado (si es negativo y no es bal3, mostrar pisos en bal3)
+      const floorSys = currentBig < 0n && activeSys !== "bal3" ? "bal3" : activeSys;
+      const spec = getSystemSpec(floorSys);
+
+      if (floorSys === "bal3") {
+        const floors = decomposeBal3Floors(currentBig);
+        floorsContainer.innerHTML = floors
+          .map(
+            (f) => `
+            <div class="floor-box">
+              <span class="floor-power">Piso ×${f.weightDec}</span>
+              <span class="floor-digit" style="display:inline-flex;color:var(--base-bal3);">${renderGlyphSVG("bal3", f.digitChar, 28)}</span>
+              <span class="floor-val">(${f.digit}) × ${f.weightDec} = ${f.contributionDec}₁₀</span>
+            </div>
+          `
+          )
+          .join("");
+        const parts = floors.map((f) => f.contributionDec).join(" ");
+        floorsSumEquation.textContent = `Equilibrio de pisos: ${parts} = ${currentBig.toString(10)}₁₀ = ${tokensToDisplayString(formatBal3(currentBig), "bal3")}${spec.sub}`;
+      } else {
+        const bNum = getSystemSpec(floorSys).radix;
+        const floors = decomposeFloors(currentBig, bNum);
+        floorsContainer.innerHTML = floors
+          .map((f) => {
+            const glyphMarkup =
+              floorSys === "geo4"
+                ? `<span style="display:inline-flex;color:var(--base-4);">${renderGlyphSVG("geo4", f.digitChar, 28)}</span>`
+                : floorSys === "hex6"
+                ? `<span style="color:var(--base-6);">${tokensToDisplayString(f.digitChar, "hex6")}</span>`
+                : f.digitChar;
+            return `
+              <div class="floor-box">
+                <span class="floor-power">Piso ×${f.weightDec}</span>
+                <span class="floor-digit">${glyphMarkup}</span>
+                <span class="floor-val">${f.digit} × ${f.weightDec} = ${f.contributionDec}₁₀</span>
+              </div>
+            `;
+          })
+          .join("");
+        const parts = floors.map((f) => f.contributionDec).join(" + ");
+        const disp = tokensToDisplayString(floors.map((f) => f.digitChar).join(""), floorSys);
+        floorsSumEquation.textContent = `Suma de pisos: ${parts} = ${currentBig.toString(10)}₁₀ = ${disp}${spec.sub}`;
+      }
+    }
+
+    inputs["10"].addEventListener("input", () => {
+      const s = inputs["10"].value.trim();
+      if (!s || s === "-") return;
+      if (!/^-?\d+$/.test(s)) {
+        alertBox.hidden = false;
+        alertBox.innerHTML = `<div class="story-title">Formato Decimal</div><p class="story-text">Escribe cifras del 0 al 9 (con signo − opcional al inicio).</p>`;
+        return;
+      }
+      currentBig = BigInt(s);
+      syncUI("10");
+    });
+
+    inputs.bal3.addEventListener("input", () => {
+      try {
+        currentBig = parseBal3(inputs.bal3.value);
+        sound.playKeyOk(0, "bal3");
+        syncUI("bal3");
+      } catch (err) {
+        alertBox.hidden = false;
+        alertBox.innerHTML = `<div class="story-title">Símbolo fuera de Trinario Balanceado</div><p class="story-text">${err.message}</p>`;
+      }
+    });
+
+    inputs.hex6.addEventListener("input", () => {
+      try {
+        const raw = inputs.hex6.value.trim();
+        if (!raw || raw === "-") return;
+        const isNeg = raw.startsWith("-");
+        const mag = parseHex6(isNeg ? raw.slice(1) : raw);
+        currentBig = isNeg ? -mag : mag;
+        sound.playKeyOk(Number(mag % 6n), 6);
+        syncUI("hex6");
+      } catch (err) {
+        alertBox.hidden = false;
+        alertBox.innerHTML = `<div class="story-title">Usa letras A–F en Base 6 Hexal</div><p class="story-text">${err.message}</p>`;
+      }
+    });
+
+    for (const [key, bNum] of [
+      ["2", 2],
+      ["geo4", 4],
+      ["8", 8],
+      ["16", 16],
+    ]) {
+      inputs[key].addEventListener("input", () => {
+        try {
+          const raw = inputs[key].value.trim();
+          const isNeg = raw.startsWith("-");
+          const mag = parseInBase(isNeg ? raw.slice(1) : raw, bNum);
+          currentBig = isNeg ? -mag : mag;
+          sound.playKeyOk(Number(mag % BigInt(bNum)), bNum);
+          syncUI(key);
+        } catch (err) {
+          alertBox.hidden = false;
+          alertBox.innerHTML = `<div class="story-title">Revisa la entrada</div><p class="story-text">${err.message}</p>`;
+        }
+      });
+    }
+
+    document.getElementById("btnDecPlus").addEventListener("click", () => {
+      currentBig += 1n;
+      sound.playAbacusEvent("step-add", 1, activeSys === "bal3" ? "bal3" : getSystemSpec(activeSys).radix);
+      syncUI();
+    });
+
+    document.getElementById("btnDecMinus").addEventListener("click", () => {
+      currentBig -= 1n;
+      sound.playAbacusEvent("step-sub", 0, activeSys === "bal3" ? "bal3" : getSystemSpec(activeSys).radix);
+      syncUI();
+    });
+
+    document.querySelectorAll(".preset-val").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentBig = BigInt(btn.dataset.v);
+        if (currentBig < 0n) {
+          activeSys = "bal3";
+          document.querySelectorAll("#floorBaseSelector .base-pill").forEach((p) => {
+            p.setAttribute("aria-pressed", String(p.dataset.b === "bal3"));
+          });
+        }
+        sound.playKeyOk(0, 10);
+        syncUI();
+      });
+    });
+
+    document.querySelectorAll("#floorBaseSelector .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activeSys = pill.dataset.b;
+        document.querySelectorAll("#floorBaseSelector .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        syncUI();
+      });
+    });
+
+    syncUI();
+  </script>
+</body>
+</html>
