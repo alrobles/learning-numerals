@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ábaco y Balancín de Gravedad · Bases y Gravedad</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+  <title>Ábaco, Detective de Ruedas y Balanza de Bachet · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -14,7 +14,7 @@
       <div>
         <h1>Ábaco de Ruedas y Balancín Trinario</h1>
         <p style="margin-bottom:0;">
-          Haz clic en cualquier rueda o balancín para sumar <code>+1</code> (o <code>Shift + clic</code> para <code>−1</code>). Prueba las ruedas alfabéticas de <strong>Base 6 Hexal (A=0 … F=5)</strong>, <strong>Base 4 (○ ∣ ═ △)</strong> y el <strong>Balancín Simétrico de 3 Topes (↓ • ↑)</strong>.
+          Pulsa cualquier rueda o balancín para sumar o restar según el selector táctil (o usa las flechas ↑ / ↓). Explora también los retos <strong>Detective de Ruedas</strong> y <strong>Balanza de Bachet (1·3·9·27)</strong>.
         </p>
       </div>
 
@@ -32,8 +32,63 @@
     <div id="abacusStripHost"></div>
 
     <section class="workbench">
-      <div class="chamber">
-        <div class="svg-well" id="abacusSvgMount"></div>
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="chamber">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <span style="font-size:0.88rem;font-weight:700;color:var(--ink-silver);">Modo de clic en rueda:</span>
+            <div style="display:flex;gap:6px;" id="polarityWrap">
+              <button type="button" class="btn-ghost" id="btnPolPlus" aria-pressed="true" style="min-height:36px;padding:6px 14px;">+1 canica</button>
+              <button type="button" class="btn-ghost" id="btnPolMinus" aria-pressed="false" style="min-height:36px;padding:6px 14px;">−1 canica</button>
+            </div>
+          </div>
+          <div class="svg-well" id="abacusSvgMount"></div>
+        </div>
+
+        <!-- Laboratorios Lúdicos: Detective de Ruedas y Balanza de Bachet -->
+        <div class="chamber">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <h2 class="chamber-title" style="margin:0;">Laboratorios de Descubrimiento</h2>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-ghost" id="tabDetective" aria-pressed="false">Detective de Ruedas (?)</button>
+              <button type="button" class="btn-ghost" id="tabBachet" aria-pressed="false">Balanza de Bachet (1·3·9·27)</button>
+            </div>
+          </div>
+
+          <div id="labIdleNote" class="story-box">
+            <div class="story-title">Elige un laboratorio</div>
+            <p class="story-text">Usa <strong>Detective de Ruedas</strong> para descubrir una base oculta soltando canicas, o <strong>Balanza de Bachet</strong> para pesar cualquier número hasta 40 con solo cuatro pesas.</p>
+          </div>
+
+          <div id="detectivePanel" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+              <span class="mono" id="detectiveScore" style="color:var(--active-accent);font-weight:700;">Rondas resueltas: 0</span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-primary" id="btnDetDrop">+1 canica en piso 1</button>
+                <button type="button" class="btn-ghost" id="btnDetNew">Nueva rueda oculta</button>
+                <button type="button" class="btn-ghost" id="btnDetExit">Salir</button>
+              </div>
+            </div>
+            <p style="font-size:0.92rem;">Suelta canicas hasta que caiga 1 al piso 2. Luego elige qué base se esconde dentro de la rueda:</p>
+            <div class="base-bar" id="detectiveGuessBar" style="margin-bottom:12px;"></div>
+            <div class="story-box" id="detectiveStory" aria-live="polite"></div>
+          </div>
+
+          <div id="bachetPanel" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+              <div>
+                <span style="font-size:0.86rem;color:var(--ink-silver);">Masa objetivo:</span>
+                <strong class="mono" id="bachetTargetLbl" style="font-size:1.35rem;color:var(--base-bal3);margin-left:6px;">7₁₀</strong>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-ghost" id="btnBachNew">Otro objetivo</button>
+                <button type="button" class="btn-ghost" id="btnBachExit">Salir</button>
+              </div>
+            </div>
+            <p style="font-size:0.9rem;">Coloca cada pesa en equilibrio (<strong>•</strong>), sumando a la derecha (<strong>↑</strong>) o restando en el platillo opuesto (<strong>↓</strong>):</p>
+            <div class="bachet-grid" id="bachetGridMount"></div>
+            <div class="story-box" id="bachetStory" aria-live="polite"></div>
+          </div>
+        </div>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:20px;">
@@ -104,12 +159,27 @@
   </main>
 
   <script type="module">
-    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import {
+      ALL_SYSTEM_IDS,
+      CORE_SYSTEM_IDS,
+      getStageMode,
+      isSystemVisibleInStage,
+      mountTopbar,
+      renderSystemStripHTML,
+      setStoryBox,
+    } from "./js/shell-ui.js";
     import { formatInBase, parseInBase } from "./js/radix-core.js";
     import { formatHex6, getSystemSpec, parseHex6, resolveSystemId, tokensToDisplayString } from "./js/numeral-systems.js";
-    import { simulateGravityAbacus } from "./js/arithmetic-steps.js";
-    import { formatBal3, parseBal3, simulateBalancedAbacus } from "./js/balanced-ternary.js";
+    import { simulateGravityAbacus } from "./js/abacus-engine.js";
+    import { formatBal3, parseBal3, simulateBalancedAbacus } from "./js/bal3-abacus.js";
     import { GravityAbacusView, SingleWheelZoomView } from "./js/gravity-abacus-svg.js";
+    import {
+      BACHET_WEIGHTS,
+      createBachetChallenge,
+      createWheelDetectiveRound,
+      evaluateBachetPans,
+      evaluateWheelDetectiveGuess,
+    } from "./js/kids-labs.js";
     import { sound } from "./js/sound.js";
 
     mountTopbar("abaco.html");
@@ -118,9 +188,8 @@
     const regAInp = document.getElementById("regAInp");
     const regMInp = document.getElementById("regMInp");
 
-    function setNarrative(title, text, alert = false) {
-      storyEl.className = alert ? "story-box alert" : "story-box";
-      storyEl.innerHTML = `<div class="story-title">${title}</div><p class="story-text">${text}</p>`;
+    function setNarrative(title, text, variant = "normal") {
+      setStoryBox(storyEl, title, text, variant);
     }
 
     function formatForSys(valBig, sysId) {
@@ -156,11 +225,14 @@
       },
     });
 
-    function switchSystem(sysRaw) {
+    function switchSystem(sysRaw, { preserveMystery = false } = {}) {
       const sysId = resolveSystemId(sysRaw);
       const spec = getSystemSpec(sysId);
+      if (!preserveMystery && abacus.mysteryMode) {
+        abacus.setMysteryMode(false);
+      }
       document.documentElement.setAttribute("data-base", sysId);
-      stripHost.innerHTML = renderSystemStripHTML(sysId);
+      stripHost.innerHTML = abacus.mysteryMode ? "" : renderSystemStripHTML(sysId);
       abacus.setBase(sysId);
       zoomView.setBase(sysId);
       regAInp.value = formatForSys(abacus.engine.getRegisterBigInt("A"), sysId);
@@ -168,17 +240,30 @@
       document.querySelectorAll("#abacusBaseSelector .base-pill").forEach((p) => {
         p.setAttribute("aria-pressed", String(p.dataset.b === sysId));
       });
-      setNarrative(
-        `Modo activo: ${spec.name}`,
-        sysId === "bal3"
-          ? "Cada piso es un balancín de 3 topes (↓ = −1, • = 0, ↑ = +1). Dos canicas iguales voltean el balancín y envían 1 al piso ×3."
-          : `Cada rueda tiene ${spec.radix} posiciones. Al completar ${spec.radix} unidades cae 1 canica al siguiente piso.`
-      );
+      if (!abacus.mysteryMode) {
+        setNarrative(
+          `Modo activo: ${spec.name}`,
+          sysId === "bal3"
+            ? "Cada piso es un balancín de 3 topes (↓ = −1, • = 0, ↑ = +1). Dos canicas iguales voltean el balancín y envían 1 al piso ×3."
+            : `Cada rueda tiene ${spec.radix} posiciones. Al completar ${spec.radix} unidades cae 1 canica al siguiente piso.`
+        );
+      }
     }
 
     document.querySelectorAll("#abacusBaseSelector .base-pill").forEach((pill) => {
       pill.addEventListener("click", () => switchSystem(pill.dataset.b));
     });
+
+    const btnPolPlus = document.getElementById("btnPolPlus");
+    const btnPolMinus = document.getElementById("btnPolMinus");
+    function setPolarity(pol) {
+      abacus.setClickPolarity(pol);
+      zoomView.setClickPolarity(pol);
+      btnPolPlus.setAttribute("aria-pressed", String(pol > 0));
+      btnPolMinus.setAttribute("aria-pressed", String(pol < 0));
+    }
+    btnPolPlus.addEventListener("click", () => setPolarity(1));
+    btnPolMinus.addEventListener("click", () => setPolarity(-1));
 
     function readInputsToAbacus() {
       const sysId = abacus.systemId;
@@ -195,10 +280,10 @@
         setNarrative(
           overflow ? "Cargado con aviso de capacidad" : "Registros cargados",
           `A = ${formatForSys(A, sysId)}${spec.sub} (${A}₁₀), M = ${formatForSys(M, sysId)}${spec.sub} (${M}₁₀).`,
-          overflow
+          overflow ? "alert" : "normal"
         );
       } catch (err) {
-        setNarrative("Revisa la entrada", err.message, true);
+        setNarrative("Revisa la entrada", err.message, "alert");
       }
     });
 
@@ -209,21 +294,29 @@
       const spec = getSystemSpec(sysId);
       const curA = abacus.engine.getRegisterBigInt("A");
       regAInp.value = formatForSys(curA, sysId);
-      setNarrative("Impulso +1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+      if (!abacus.mysteryMode) {
+        setNarrative("Impulso +1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+      }
     });
 
     document.getElementById("btnDropMinus1").addEventListener("click", async () => {
       const sysId = abacus.systemId;
       const curBefore = abacus.engine.getRegisterBigInt("A");
       if (sysId !== "bal3" && curBefore === 0n) {
-        setNarrative("Acumulador vacío en sistema sin signo", "Cambia a Trinario Balanceado (↓•↑) si quieres bajar de 0 a números negativos sin desborde.", true);
+        setNarrative(
+          "Acumulador vacío en sistema sin signo",
+          "Cambia a Trinario Balanceado (↓•↑) si quieres bajar de 0 a números negativos sin desborde.",
+          "alert"
+        );
       }
       const res = abacus.engine.dropSingleSubMarble("A", 0);
       await abacus.animateEvents(res.events);
       const spec = getSystemSpec(sysId);
       const curA = abacus.engine.getRegisterBigInt("A");
       regAInp.value = formatForSys(curA, sysId);
-      setNarrative("Impulso −1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+      if (!(sysId !== "bal3" && curBefore === 0n)) {
+        setNarrative("Impulso −1 aplicado", `Ahora A = ${regAInp.value}${spec.sub} (${curA}₁₀).`);
+      }
     });
 
     document.getElementById("btnResetZero").addEventListener("click", () => {
@@ -241,7 +334,7 @@
           setNarrative(
             "Sustraendo mayor que A",
             "En ruedas sin signo A debe ser mayor o igual que M. Prueba en Trinario Balanceado (↓•↑) para ver cómo sale un negativo directo.",
-            true
+            "alert"
           );
           return;
         }
@@ -263,22 +356,24 @@
 
         if (op === "div") {
           if (sim.DE) {
-            setNarrative("Alarma física #DE", "División entre 0 bloqueada: M no puede ser 0.", true);
+            setNarrative("Alarma física #DE", "División entre 0 bloqueada: M no puede ser 0.", "alert");
           } else {
             setNarrative(
               "División completada",
-              `Cociente en Q = ${formatForSys(sim.resultQ, sysId)}${spec.sub} (${sim.resultQ}₁₀) · Resto en A = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`
+              `Cociente en Q = ${formatForSys(sim.resultQ, sysId)}${spec.sub} (${sim.resultQ}₁₀) · Resto en A = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`,
+              "verified"
             );
           }
         } else {
           const sym = op === "add" ? "+" : op === "sub" ? "−" : "×";
           setNarrative(
             `Resultado = ${formatForSys(sim.resultA, sysId)}${spec.sub}`,
-            `${formatForSys(A, sysId)}${spec.sub} ${sym} ${formatForSys(M, sysId)}${spec.sub} = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`
+            `${formatForSys(A, sysId)}${spec.sub} ${sym} ${formatForSys(M, sysId)}${spec.sub} = ${formatForSys(sim.resultA, sysId)}${spec.sub} (${sim.resultA}₁₀).`,
+            "verified"
           );
         }
       } catch (err) {
-        setNarrative("Aviso", err.message, true);
+        setNarrative("Aviso", err.message, "alert");
       }
     }
 
@@ -303,6 +398,153 @@
 
     document.getElementById("btnZoomPlus").addEventListener("click", () => zoomView.stepWheel(1));
     document.getElementById("btnZoomMinus").addEventListener("click", () => zoomView.stepWheel(-1));
+
+    /* ---------- Laboratorios: Detective de Ruedas & Balanza de Bachet ---------- */
+    const tabDetective = document.getElementById("tabDetective");
+    const tabBachet = document.getElementById("tabBachet");
+    const labIdleNote = document.getElementById("labIdleNote");
+    const detectivePanel = document.getElementById("detectivePanel");
+    const bachetPanel = document.getElementById("bachetPanel");
+
+    let detRound = null;
+    let detScore = 0;
+    let detDrops = 0;
+
+    function startDetectiveRound() {
+      const pool = getStageMode() === "core" ? CORE_SYSTEM_IDS : ALL_SYSTEM_IDS;
+      detRound = createWheelDetectiveRound(pool);
+      detDrops = 0;
+      abacus.setMysteryMode(true);
+      switchSystem(detRound.secretSysId, { preserveMystery: true });
+      abacus.setValues({ A: 0n, M: 0n, Q: 0n });
+      const guessBar = document.getElementById("detectiveGuessBar");
+      guessBar.innerHTML = detRound.candidates
+        .map((id) => {
+          const sp = getSystemSpec(id);
+          return `<button type="button" class="base-pill" data-guess="${id}"><span class="dot" style="background:var(--base-${sp.radix === 4 ? "4" : sp.radix === 6 ? "6" : sp.radix})"></span>${sp.name}</button>`;
+        })
+        .join("");
+      guessBar.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const res = evaluateWheelDetectiveGuess(detRound, btn.dataset.guess, detDrops);
+          if (res.correct) {
+            detScore += 1;
+            document.getElementById("detectiveScore").textContent = `Rondas resueltas: ${detScore}`;
+            abacus.setMysteryMode(false);
+            sound.playSolvedChord();
+          } else {
+            sound.playSoftAlert();
+          }
+          setStoryBox(
+            document.getElementById("detectiveStory"),
+            res.title,
+            res.message,
+            res.correct ? "verified" : "alert"
+          );
+        });
+      });
+      setStoryBox(
+        document.getElementById("detectiveStory"),
+        "Rueda secreta lista",
+        "Pulsa «+1 canica en piso 1» hasta ver caer una canica dorada al piso 2.",
+        "normal"
+      );
+    }
+
+    document.getElementById("btnDetDrop").addEventListener("click", async () => {
+      if (!detRound) return;
+      const beforeDrops = abacus.engine.totalCarryDrops;
+      const res = abacus.engine.dropSingleAddMarble("A", 0);
+      if (abacus.engine.totalCarryDrops > beforeDrops) detDrops += 1;
+      await abacus.animateEvents(res.events);
+    });
+    document.getElementById("btnDetNew").addEventListener("click", startDetectiveRound);
+
+    let bachetChallenge = createBachetChallenge("easy");
+    let bachetTrits = [0, 0, 0, 0];
+
+    function renderBachetLab() {
+      document.getElementById("bachetTargetLbl").textContent = `${bachetChallenge.targetBig.toString(10)}₁₀`;
+      const ev = evaluateBachetPans(bachetChallenge.targetBig, bachetTrits);
+      const grid = document.getElementById("bachetGridMount");
+      grid.innerHTML = BACHET_WEIGHTS.map((w, idx) => {
+        const cur = bachetTrits[idx];
+        return `
+          <div class="bachet-pan">
+            <span class="mono" style="font-size:0.9rem;font-weight:700;color:var(--ink-ivory);">Pesa ${w.toString(10)}</span>
+            <div class="bachet-tri">
+              <button type="button" data-i="${idx}" data-v="-1" aria-pressed="${cur === -1}" title="Restar ${w}">↓</button>
+              <button type="button" data-i="${idx}" data-v="0" aria-pressed="${cur === 0}" title="Quitar pesa">•</button>
+              <button type="button" data-i="${idx}" data-v="1" aria-pressed="${cur === 1}" title="Sumar ${w}">↑</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          bachetTrits[Number(btn.dataset.i)] = Number(btn.dataset.v);
+          sound.playKeyOk(bachetTrits[Number(btn.dataset.i)], "bal3");
+          renderBachetLab();
+        });
+      });
+
+      abacus.setValues({ A: ev.sumBig, M: bachetChallenge.targetBig, Q: ev.deltaBig });
+      const bStory = document.getElementById("bachetStory");
+      if (ev.balanced) {
+        sound.playSolvedChord();
+        setStoryBox(
+          bStory,
+          `¡Equilibrio perfecto! ${bachetChallenge.targetBig}₁₀ = ${tokensToDisplayString(ev.canonicalTokens, "bal3")}₃±`,
+          `Tu balanza marca ${ev.sumBig}₁₀ (diferencia 0). Así funciona el sistema Trinario Balanceado con pesas 1, 3, 9 y 27.`,
+          "verified"
+        );
+      } else {
+        setStoryBox(
+          bStory,
+          `Balanza actual: ${ev.sumBig}₁₀ (faltan ${ev.deltaBig > 0n ? `+${ev.deltaBig}` : ev.deltaBig}₁₀)`,
+          "Ajusta ↑ (+), • (0) o ↓ (−) en los 4 platillos hasta que la diferencia sea 0.",
+          "normal"
+        );
+      }
+    }
+
+    function openLab(mode) {
+      labIdleNote.hidden = mode !== "none";
+      detectivePanel.hidden = mode !== "detective";
+      bachetPanel.hidden = mode !== "bachet";
+      tabDetective.setAttribute("aria-pressed", String(mode === "detective"));
+      tabBachet.setAttribute("aria-pressed", String(mode === "bachet"));
+
+      if (mode === "detective") {
+        startDetectiveRound();
+      } else if (mode === "bachet") {
+        abacus.setMysteryMode(false);
+        switchSystem("bal3");
+        bachetTrits = [0, 0, 0, 0];
+        bachetChallenge = createBachetChallenge("easy");
+        renderBachetLab();
+      } else {
+        abacus.setMysteryMode(false);
+        switchSystem(abacus.systemId);
+      }
+    }
+
+    tabDetective.addEventListener("click", () => openLab(detectivePanel.hidden ? "detective" : "none"));
+    tabBachet.addEventListener("click", () => openLab(bachetPanel.hidden ? "bachet" : "none"));
+    document.getElementById("btnDetExit").addEventListener("click", () => openLab("none"));
+    document.getElementById("btnBachExit").addEventListener("click", () => openLab("none"));
+    document.getElementById("btnBachNew").addEventListener("click", () => {
+      bachetTrits = [0, 0, 0, 0];
+      bachetChallenge = createBachetChallenge(Math.random() < 0.5 ? "std" : "easy");
+      renderBachetLab();
+    });
+
+    window.addEventListener("numerals:stage", (ev) => {
+      if (!isSystemVisibleInStage(abacus.systemId, ev.detail)) {
+        switchSystem("10");
+      }
+    });
   </script>
 </body>
 </html>

@@ -22,15 +22,16 @@ Laboratorio web interactivo en español (HTML5 + CSS3 + JavaScript ES Modules pu
 
 ---
 
-## Las 5 vistas del laboratorio
+## Las 6 vistas del laboratorio
 
 | Página | Qué ofrece |
 |---|---|
 | [`index.html`](index.html) | **Portada y Convertidor Séptuple en Vivo**: conversión simultánea entre los 7 sistemas (con soporte de enteros negativos nativos en Trinario Balanceado) y desglose visual de pisos de potencias (`1, B, B², B³…`). |
-| [`aritmetica.html`](aritmetica.html) | **Cuaderno Dual (`+`, `−`, `×`, `÷` casita)**: el estudiante resuelve paso a paso en el sistema activo a la izquierda (con insignias de acarreo `+llevas`, préstamos y alternancia en vivo entre casita *con resta escrita* y *saltando pasos*) mientras la cuenta equivalente en **Sistema Decimal** se autorrellena a la derecha, en sincronía con el Ábaco y las matrices `B × B`. |
-| [`abaco.html`](abaco.html) | **Ábaco de Ruedas y Balancín de 3 Topes**: simulador físico SVG con columnas `Q`, `M` y `A`, caída gravitacional de canicas doradas (`+1`) y contrapesos celestes (`−1`), más **Zoom 1-Pieza en Cámara Lenta**. |
+| [`aritmetica.html`](aritmetica.html) | **Cuaderno Dual (`+`, `−`, `×`, `÷` casita)**: el estudiante resuelve paso a paso en el sistema activo a la izquierda (con **Apuesta de Acarreo**, insignias `+llevas`, deshacer con `Backspace`, alternancia entre casita *con resta escrita* y *saltando pasos*) mientras la cuenta equivalente en **Sistema Decimal** se rellena paso a paso a la derecha, en sincronía con el Ábaco y las matrices `B × B`. |
+| [`abaco.html`](abaco.html) | **Ábaco de Ruedas, Balancín y Laboratorios**: simulador físico SVG con columnas `Q`, `M` y `A`, selector táctil `+1`/`−1`, **Zoom 1-Pieza en Cámara Lenta**, **Detective de Ruedas (`?`)** y **Balanza de Bachet (`1·3·9·27`)**. |
 | [`prisma.html`](prisma.html) | **Prisma de Bits y Puentes**: acoplador interactivo de 12 bits (`6` pares Base 4 ↔ `3` nibbles Hex ↔ `4` tríadas Oct), **Empalme Alfabético `+10`** (`Hexal A=0…F=5` → `Hexadecimal A=10…F=15`) y escaleras de división euclidiana y balanceada (`÷ 2, ÷ 3, ÷ 4, ÷ 6, ÷ 8, ÷ 16`). |
-| [`retos.html`](retos.html) | **Expedición de 11 Misiones**: campaña graduada por los 7 sistemas con diagnóstico pedagógico específico (detección de reflejo decimal, olvido de préstamo, tecla fuera de base o signo opuesto) y persistencia en `localStorage`. |
+| [`complementos.html`](complementos.html) | **Odómetro de Complementos (`4` y `8` Bits + Decimal 2 Ruedas)**: enseña en 3 actos cómo una computadora resta sumando (`~M`, `+1` y desborde físico en `CF`), conectando con la ALU de `learning-assembler`. |
+| [`retos.html`](retos.html) | **Expedición de 11 Misiones**: campaña graduada por los 7 sistemas con Ábaco de la Misión en vivo, pistas en 2 niveles sin spoilers, **Apuesta de Acarreo**, diagnóstico pedagógico específico y persistencia en `localStorage`. |
 
 ---
 

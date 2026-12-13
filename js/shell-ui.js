@@ -1,25 +1,128 @@
 /**
  * shell-ui.js
- * Barra superior fija compartida por las 5 vistas del laboratorio:
- * navegación plana, racha en vivo, conmutador de tema oscuro/claro y control de sonido.
+ * Barra superior fija compartida por las 6 vistas del laboratorio:
+ * navegación plana, racha en vivo, filtro opcional 7 Sistemas / Núcleo (5),
+ * conmutador de tema oscuro/claro, audio y helpers DOM seguros (textContent).
  */
 
 import { sound } from "./sound.js";
 import { loadProgress } from "./progress.js";
-import { renderBal3StripHTML, renderGeo4StripHTML, renderHex6StripHTML } from "./numeral-systems.js";
+import {
+  renderBal3StripHTML,
+  renderGeo4StripHTML,
+  renderHex6StripHTML,
+  resolveSystemId,
+} from "./numeral-systems.js";
 
 const THEME_KEY = "learning_numerals_theme";
+const STAGE_KEY = "learning_numerals_stage";
+
+export const CORE_SYSTEM_IDS = ["10", "2", "geo4", "8", "16"];
+export const ALL_SYSTEM_IDS = ["10", "2", "geo4", "bal3", "hex6", "8", "16"];
+
+let memoryTheme = null;
+let memoryStage = "all";
+
+function safeStorageGet(key) {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key, val) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(key, val);
+  } catch {
+    // Fallback silencioso en memoria cuando el navegador bloquea storage
+  }
+}
+
+export function getStageMode() {
+  const saved = safeStorageGet(STAGE_KEY);
+  if (saved === "core" || saved === "all") return saved;
+  return memoryStage;
+}
+
+export function setStageMode(mode) {
+  const next = mode === "core" ? "core" : "all";
+  memoryStage = next;
+  safeStorageSet(STAGE_KEY, next);
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-stage", next);
+    applyStageFilterToDOM(next);
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("numerals:stage", { detail: next }));
+  }
+  return next;
+}
+
+export function isSystemVisibleInStage(sysOrBase, mode = getStageMode()) {
+  if (mode !== "core") return true;
+  try {
+    return CORE_SYSTEM_IDS.includes(resolveSystemId(sysOrBase));
+  } catch {
+    return true;
+  }
+}
+
+export function applyStageFilterToDOM(mode = getStageMode()) {
+  if (typeof document === "undefined") return;
+  document.querySelectorAll(".base-pill[data-b]").forEach((pill) => {
+    const sys = pill.dataset.b;
+    if (!sys) return;
+    pill.hidden = !isSystemVisibleInStage(sys, mode);
+  });
+  document.querySelectorAll("[data-sys-card]").forEach((card) => {
+    const sys = card.dataset.sysCard;
+    if (!sys) return;
+    card.hidden = !isSystemVisibleInStage(sys, mode);
+  });
+}
+
+/**
+ * Escribe título y texto en un .story-box usando textContent (previene inyección HTML).
+ */
+export function setStoryBox(containerEl, title, text, variant = "normal") {
+  if (!containerEl) return;
+  containerEl.className = `story-box${
+    variant === "alert" ? " alert" : variant === "verified" ? " verified" : ""
+  }`;
+  containerEl.setAttribute("role", variant === "alert" ? "alert" : "status");
+  containerEl.textContent = "";
+
+  const titleEl = document.createElement("div");
+  titleEl.className = "story-title";
+  titleEl.textContent = String(title ?? "");
+
+  const textEl = document.createElement("p");
+  textEl.className = "story-text";
+  textEl.textContent = String(text ?? "");
+
+  containerEl.appendChild(titleEl);
+  containerEl.appendChild(textEl);
+}
 
 export function initTheme() {
   if (typeof document === "undefined") return;
-  const saved = localStorage.getItem(THEME_KEY);
+  const saved = safeStorageGet(THEME_KEY) || memoryTheme;
   if (saved === "light" || saved === "dark") {
+    memoryTheme = saved;
     document.documentElement.setAttribute("data-theme", saved);
   }
 }
 
 export function mountTopbar(activePage = "index.html") {
   initTheme();
+  const initialStage = getStageMode();
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-stage", initialStage);
+  }
+
   const host = document.getElementById("topbarHost");
   if (!host) return;
 
@@ -28,6 +131,7 @@ export function mountTopbar(activePage = "index.html") {
     { href: "abaco.html", label: "Ábaco y Balancín" },
     { href: "prisma.html", label: "Prisma y Puentes" },
     { href: "aritmetica.html", label: "Cuaderno + − × ÷" },
+    { href: "complementos.html", label: "Complementos · ALU" },
     { href: "retos.html", label: "Expedición" },
   ];
 
@@ -65,6 +169,10 @@ export function mountTopbar(activePage = "index.html") {
           <span id="topStreakText">Racha ${st.streak} · ${st.totalSolved} ok</span>
         </div>
 
+        <button type="button" class="icon-btn" id="btnToggleStage" aria-pressed="${initialStage === "core"}" title="Alternar entre los 7 sistemas o filtrar al Núcleo (10, 2, 4, 8, 16)">
+          <span id="stageLabelText">${initialStage === "core" ? "Núcleo (5)" : "7 Sistemas"}</span>
+        </button>
+
         <button type="button" class="icon-btn" id="btnToggleSound" aria-label="Activar o silenciar sonido">
           <span id="soundIconWrap"></span>
         </button>
@@ -94,12 +202,24 @@ export function mountTopbar(activePage = "index.html") {
     renderSoundIcon();
   });
 
-  document.getElementById("btnToggleTheme")?.addEventListener("click", () => {
+  document.getElementById("btnToggleStage")?.addEventListener("click", (ev) => {
+    const next = getStageMode() === "core" ? "all" : "core";
+    setStageMode(next);
+    const btn = ev.currentTarget;
+    btn.setAttribute("aria-pressed", String(next === "core"));
+    const lbl = document.getElementById("stageLabelText");
+    if (lbl) lbl.textContent = next === "core" ? "Núcleo (5)" : "7 Sistemas";
+    btn.blur();
+  });
+
+  document.getElementById("btnToggleTheme")?.addEventListener("click", (ev) => {
     const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
     const next = cur === "light" ? "dark" : "light";
+    memoryTheme = next;
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem(THEME_KEY, next);
+    safeStorageSet(THEME_KEY, next);
     window.dispatchEvent(new CustomEvent("numerals:theme", { detail: next }));
+    ev.currentTarget.blur();
   });
 
   window.addEventListener("numerals:progress", (ev) => {
@@ -108,6 +228,8 @@ export function mountTopbar(activePage = "index.html") {
       el.textContent = `Racha ${ev.detail.streak} · ${ev.detail.totalSolved} ok`;
     }
   });
+
+  applyStageFilterToDOM(initialStage);
 }
 
 export function renderSystemStripHTML(sysId) {

@@ -20,8 +20,8 @@ Enseñar desde la raíz física y posicional cómo funcionan **7 sistemas numér
 ## Core Pillars
 
 1. **Ábaco de Gravedad y Balancín Trinario:** Generaliza el trinquete binario a ruedas modulares de `2, 4, 6, 8, 10` y `16` caras donde el acarreo (`(B−1) → 0`) y el préstamo (`0 → (B−1)`) son canicas reales cayendo por gravedad (`↓`), más un balancín simétrico de 3 topes (`−1, 0, +1`) para el Trinario Balanceado.
-2. **Cuaderno Posicional Dual:** Rejilla adaptable operable por teclado físico o en pantalla, con espejo en **Sistema Decimal** autorrellenado a la derecha, insignias vivas de acarreo en multiplicación y casita de división (`divisor ⟌ dividendo`) con resta escrita o modo directo «saltando pasos».
-3. **Puentes Conceptuales:** Prisma de 12 bits (`2 ↔ 4 ↔ 8 ↔ 16`), puente alfabético `+10` de Base 6 Hexal (`A=0…F=5`) hacia Hexadecimal (`A=10…F=15`) y expedición de 11 misiones con diagnóstico pedagógico específico.
+2. **Cuaderno Posicional Dual:** Rejilla adaptable operable por teclado físico o en pantalla, con espejo en **Sistema Decimal** progresivo paso a paso a la derecha, insignias vivas de acarreo en multiplicación, casita de división (`divisor ⟌ dividendo`) y **Apuesta de Acarreo**.
+3. **Puentes Conceptuales y Laboratorios:** Prisma de 12 bits (`2 ↔ 4 ↔ 8 ↔ 16`), puente alfabético `+10` de Base 6 Hexal (`A=0…F=5`) hacia Hexadecimal (`A=10…F=15`), **Detective de Ruedas**, **Balanza de Bachet (1·3·9·27)**, **Odómetro de Complementos (`complementos.html`)** y expedición de 11 misiones con ábaco integrado y diagnóstico pedagógico sin spoilers.
 
 ## Accessibility & Craft
 

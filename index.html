@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bases y Gravedad · 7 Sistemas Numéricos y Aritmética Multibase</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -71,17 +71,17 @@
             <label for="inpSysGeo4" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-4);margin-bottom:6px;">
               Base 4 Geométrica (0–3 / ○∣═△)
             </label>
-            <input id="inpSysGeo4" class="num-input" style="width:100%;" value="═∣═" autocomplete="off" />
+            <input id="inpSysGeo4" class="num-input" style="width:100%;" value="===" autocomplete="off" />
           </div>
 
-          <div class="recess" style="border-color:rgba(192,132,252,0.45);">
+          <div class="recess" data-sys-card="bal3" style="border-color:rgba(192,132,252,0.45);">
             <label for="inpSysBal3" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-bal3);margin-bottom:6px;">
               Trinario Balanceado (↓•↑ / T01)
             </label>
             <input id="inpSysBal3" class="num-input" style="width:100%;" value="↑↓↓↑•" autocomplete="off" />
           </div>
 
-          <div class="recess" style="border-color:rgba(244,114,182,0.45);">
+          <div class="recess" data-sys-card="hex6" style="border-color:rgba(244,114,182,0.45);">
             <label for="inpSysHex6" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-6);margin-bottom:6px;">
               Base 6 Hexal · Letras A–F (A=0 … F=5)
             </label>
@@ -163,20 +163,20 @@
             <span style="font-weight:700;color:var(--base-10);">Iniciar misión →</span>
           </a>
 
-          <div class="workshop-entry" style="opacity:0.92;">
+          <a class="workshop-entry" href="complementos.html">
             <div>
-              <h3>Puente con Silicio y ALU</h3>
-              <p>El volteo de flechas del Trinario Balanceado anticipa cómo una computadora real resta sumando en <code>learning-assembler</code>.</p>
+              <h3>Odómetro de Complementos (4 y 8 Bits)</h3>
+              <p>Descubre cómo una computadora resta sumando (`NOT + 1` y desborde en `CF`), conectando directo con la ALU de <code>learning-assembler</code>.</p>
             </div>
-            <span class="mono" style="font-size:0.84rem;color:var(--base-16);">Conectado con ALU</span>
-          </div>
+            <span class="mono" style="font-size:0.84rem;color:var(--base-16);">Abrir Complementos →</span>
+          </a>
         </div>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import { isSystemVisibleInStage, mountTopbar, renderSystemStripHTML, setStoryBox } from "./js/shell-ui.js";
     import { convertAllBases, decomposeFloors, parseInBase } from "./js/radix-core.js";
     import { formatHex6, getSystemSpec, parseHex6, renderGlyphSVG, tokensToDisplayString } from "./js/numeral-systems.js";
     import { decomposeBal3Floors, formatBal3, parseBal3 } from "./js/balanced-ternary.js";
@@ -278,7 +278,7 @@
       if (!s || s === "-") return;
       if (!/^-?\d+$/.test(s)) {
         alertBox.hidden = false;
-        alertBox.innerHTML = `<div class="story-title">Formato Decimal</div><p class="story-text">Escribe cifras del 0 al 9 (con signo − opcional al inicio).</p>`;
+        setStoryBox(alertBox, "Formato Decimal", "Escribe cifras del 0 al 9 (con signo − opcional al inicio).", "alert");
         return;
       }
       currentBig = BigInt(s);
@@ -292,7 +292,7 @@
         syncUI("bal3");
       } catch (err) {
         alertBox.hidden = false;
-        alertBox.innerHTML = `<div class="story-title">Símbolo fuera de Trinario Balanceado</div><p class="story-text">${err.message}</p>`;
+        setStoryBox(alertBox, "Símbolo fuera de Trinario Balanceado", err.message, "alert");
       }
     });
 
@@ -307,7 +307,7 @@
         syncUI("hex6");
       } catch (err) {
         alertBox.hidden = false;
-        alertBox.innerHTML = `<div class="story-title">Usa letras A–F en Base 6 Hexal</div><p class="story-text">${err.message}</p>`;
+        setStoryBox(alertBox, "Usa letras A–F en Base 6 Hexal", err.message, "alert");
       }
     });
 
@@ -327,10 +327,20 @@
           syncUI(key);
         } catch (err) {
           alertBox.hidden = false;
-          alertBox.innerHTML = `<div class="story-title">Revisa la entrada</div><p class="story-text">${err.message}</p>`;
+          setStoryBox(alertBox, "Revisa la entrada", err.message, "alert");
         }
       });
     }
+
+    window.addEventListener("numerals:stage", (ev) => {
+      if (!isSystemVisibleInStage(activeSys, ev.detail)) {
+        activeSys = "10";
+        document.querySelectorAll("#floorBaseSelector .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p.dataset.b === "10"));
+        });
+        syncUI();
+      }
+    });
 
     document.getElementById("btnDecPlus").addEventListener("click", () => {
       currentBig += 1n;

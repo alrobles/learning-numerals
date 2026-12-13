@@ -25,6 +25,7 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
-    server = ReusableThreadingHTTPServer(("0.0.0.0", port), NoCacheHandler)
-    print(f"Serving {ROOT_DIR} on http://0.0.0.0:{port} (no-cache)", flush=True)
+    host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"
+    server = ReusableThreadingHTTPServer((host, port), NoCacheHandler)
+    print(f"Serving {ROOT_DIR} on http://{host}:{port} (no-cache)", flush=True)
     server.serve_forever()

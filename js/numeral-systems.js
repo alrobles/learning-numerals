@@ -293,18 +293,7 @@ export function mapKeyboardEventToToken(ev, sysOrBase) {
       return { token: "T", valid: true };
     }
     // Si pulsa un dígito 2..9 o A..F en bal3, reportar como tecla fuera de sistema
-    if (id === "hex6") {
     const up = rawKey.toUpperCase();
-    if (up.length === 1 && HEX6_LETTER_TO_TOKEN[up] !== undefined) {
-      return { token: HEX6_LETTER_TO_TOKEN[up], valid: true };
-    }
-    if (up.length === 1 && /^[0-9G-Z]$/.test(up)) {
-      return { token: up, valid: false };
-    }
-    return null;
-  }
-
-  const up = rawKey.toUpperCase();
     if (up.length === 1 && "23456789ABCDEF".includes(up)) {
       return { token: up, valid: false };
     }

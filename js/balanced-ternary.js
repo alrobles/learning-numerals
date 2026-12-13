@@ -1,414 +1,38 @@
 /**
  * balanced-ternary.js
- * Motor algebraico, físico (Balancín Simétrico de 3 Topes) y algorítmico de cuaderno
- * para Trinario Balanceado (bal3: T = ↓ = -1, 0 = • = 0, 1 = ↑ = +1).
- * Soporta enteros con signo (positivos, cero y negativos) sin signo separado.
+ * Planificadores de cuaderno (+, − con volteo, × sin acarreo parcial y casita ÷)
+ * para Trinario Balanceado (bal3: T = ↓ = -1, 0 = • = 0, 1 = ↑ = +1), con
+ * narración sin spoilers (`prompt` → `hint` → `story`).
  */
 
 import { tokensToDisplayString } from "./numeral-systems.js";
+import {
+  BalancedSeesawEngine,
+  balancedDivisionLadder,
+  decomposeBal3Floors,
+  flipBal3Tokens,
+  formatBal3,
+  normalizeSignedBigInt,
+  parseBal3,
+  simulateBalancedAbacus,
+  tokenToTritVal,
+  tritGlyphLabel,
+  tritValToToken,
+} from "./bal3-abacus.js";
 
-export function normalizeSignedBigInt(value) {
-  if (typeof value === "bigint") return value;
-  if (typeof value === "number" && Number.isInteger(value)) return BigInt(value);
-  throw new TypeError(`Entero inválido para Trinario Balanceado: ${value}`);
-}
-
-export function tritValToToken(v) {
-  if (v === -1) return "T";
-  if (v === 0) return "0";
-  if (v === 1) return "1";
-  throw new RangeError(`Trit fuera de {-1, 0, +1}: ${v}`);
-}
-
-export function tokenToTritVal(tok) {
-  const ch = String(tok);
-  if (ch === "T" || ch === "t" || ch === "-" || ch === "−" || ch === "↓") return -1;
-  if (ch === "0" || ch === "•" || ch === ".") return 0;
-  if (ch === "1" || ch === "+" || ch === "↑") return 1;
-  return null;
-}
-
-export function tritGlyphLabel(v) {
-  if (v === -1) return "↓ (−1)";
-  if (v === 1) return "↑ (+1)";
-  return "• (0)";
-}
-
-/**
- * Convierte cualquier entero con signo (BigInt o number) a su cadena canónica en tokens 'T', '0', '1'.
- */
-export function formatBal3(value, minDigits = 1) {
-  let n = normalizeSignedBigInt(value);
-  if (n === 0n) {
-    return "0".repeat(Math.max(1, minDigits));
-  }
-
-  let out = "";
-  while (n !== 0n) {
-    const rem = ((n % 3n) + 3n) % 3n;
-    if (rem === 0n) {
-      out = "0" + out;
-      n = n / 3n;
-    } else if (rem === 1n) {
-      out = "1" + out;
-      n = (n - 1n) / 3n;
-    } else {
-      out = "T" + out;
-      n = (n + 1n) / 3n;
-    }
-  }
-  if (out.length < minDigits) {
-    out = "0".repeat(minDigits - out.length) + out;
-  }
-  return out;
-}
-
-/**
- * Parsea una cadena en Trinario Balanceado aceptando tokens ASCII (T, 0, 1) o glifos (↓, •, ↑, -, +).
- */
-export function parseBal3(rawStr) {
-  const clean = String(rawStr ?? "")
-    .trim()
-    .replace(/[\s_]/g, "");
-
-  if (!clean.length) {
-    throw new Error("Escribe al menos un símbolo trinario (↑, • o ↓ / 1, 0, T).");
-  }
-
-  let acc = 0n;
-  for (let i = 0; i < clean.length; i++) {
-    const v = tokenToTritVal(clean[i]);
-    if (v === null) {
-      throw new Error(
-        `El símbolo «${clean[i]}» no existe en Trinario Balanceado (usa ↑/1, •/0 o ↓/T).`
-      );
-    }
-    acc = acc * 3n + BigInt(v);
-  }
-  return acc;
-}
-
-/**
- * Invierte todas las flechas (↑ <-> ↓, es decir 1 <-> T): equivale exactamente a multiplicar por -1.
- */
-export function flipBal3Tokens(tokenStr) {
-  return String(tokenStr)
-    .split("")
-    .map((ch) => {
-      if (ch === "1") return "T";
-      if (ch === "T") return "1";
-      return ch;
-    })
-    .join("");
-}
-
-/**
- * Descompone un entero con signo en pisos de potencias de 3 (1, 3, 9, 27...) con contribuciones firmadas.
- */
-export function decomposeBal3Floors(value, minFloors = 1) {
-  const n = normalizeSignedBigInt(value);
-  const str = formatBal3(n, minFloors);
-  const len = str.length;
-  const floors = [];
-
-  for (let idx = 0; idx < len; idx++) {
-    const power = len - 1 - idx;
-    const weight = 3n ** BigInt(power);
-    const tok = str[idx];
-    const digit = tokenToTritVal(tok);
-    const contribution = BigInt(digit) * weight;
-    floors.push({
-      power,
-      weight,
-      weightDec: weight.toString(10),
-      digit,
-      digitChar: tok,
-      glyph: tokensToDisplayString(tok, "bal3"),
-      contribution,
-      contributionDec: contribution >= 0n ? `+${contribution.toString(10)}` : contribution.toString(10),
-    });
-  }
-  return floors;
-}
-
-/**
- * Escalera de divisiones balanceadas entre 3 con restos en {-1, 0, +1}.
- */
-export function balancedDivisionLadder(value) {
-  let cur = normalizeSignedBigInt(value);
-  const steps = [];
-
-  if (cur === 0n) {
-    steps.push({ dividend: 0n, divisor: 3, quotient: 0n, remainder: 0, remainderChar: "0", glyph: "•" });
-    return { steps, resultStr: "0", displayStr: "•" };
-  }
-
-  while (cur !== 0n) {
-    const remMod = ((cur % 3n) + 3n) % 3n;
-    let r = 0;
-    let q = 0n;
-    if (remMod === 0n) {
-      r = 0;
-      q = cur / 3n;
-    } else if (remMod === 1n) {
-      r = 1;
-      q = (cur - 1n) / 3n;
-    } else {
-      r = -1;
-      q = (cur + 1n) / 3n;
-    }
-    const tok = tritValToToken(r);
-    steps.push({
-      dividend: cur,
-      divisor: 3,
-      quotient: q,
-      remainder: r,
-      remainderChar: tok,
-      glyph: tokensToDisplayString(tok, "bal3"),
-    });
-    cur = q;
-  }
-
-  const resultStr = steps
-    .map((s) => s.remainderChar)
-    .reverse()
-    .join("");
-  return {
-    steps,
-    resultStr,
-    displayStr: tokensToDisplayString(resultStr, "bal3"),
-  };
-}
-
-/* ==========================================================================
-   1. MOTOR FÍSICO: BALANCÍN SIMÉTRICO DE 3 TOPES (↓ = -1, • = 0, ↑ = +1)
-   ========================================================================== */
-
-export class BalancedSeesawEngine {
-  constructor(wheelCount = 6) {
-    this.base = "bal3";
-    this.radix = 3;
-    this.wheelCount = wheelCount;
-    this.reset();
-  }
-
-  reset() {
-    this.Q = new Array(this.wheelCount).fill(0);
-    this.M = new Array(this.wheelCount).fill(0);
-    this.A = new Array(this.wheelCount).fill(0);
-    this.CF = 0; // +1 o -1 si cae acarreo más allá del último piso
-    this.ZF = 1;
-    this.DE = 0;
-    this.shiftK = 0;
-  }
-
-  setRegisterFromBigInt(regName, value) {
-    const arr = this[regName];
-    arr.fill(0);
-    let n = normalizeSignedBigInt(value);
-    for (let i = 0; i < this.wheelCount && n !== 0n; i++) {
-      const rem = ((n % 3n) + 3n) % 3n;
-      if (rem === 0n) {
-        arr[i] = 0;
-        n = n / 3n;
-      } else if (rem === 1n) {
-        arr[i] = 1;
-        n = (n - 1n) / 3n;
-      } else {
-        arr[i] = -1;
-        n = (n + 1n) / 3n;
-      }
-    }
-    this._updateSensors();
-    return n !== 0n; // true si excedió los pisos disponibles
-  }
-
-  getRegisterBigInt(regName) {
-    const arr = this[regName];
-    let acc = 0n;
-    for (let i = this.wheelCount - 1; i >= 0; i--) {
-      acc = acc * 3n + BigInt(arr[i]);
-    }
-    return acc;
-  }
-
-  _updateSensors() {
-    this.ZF = this.Q.every((d) => d === 0) ? 1 : 0;
-  }
-
-  /**
-   * Deja caer 1 canica pesada (+1, dorada) o 1 burbuja de contrapeso (-1, cian) en `startLevel`.
-   * Si dos del mismo signo chocan (+1+1 o -1-1), el balancín se voltea al signo opuesto
-   * y deja caer 1 impulso del mismo signo al piso inferior ×3.
-   */
-  dropSignedMarble(regName = "A", startLevel = 0, delta = 1) {
-    const arr = this[regName];
-    const events = [];
-    let level = startLevel;
-    let curDelta = delta >= 0 ? 1 : -1;
-
-    while (level < this.wheelCount) {
-      const before = arr[level];
-      const sum = before + curDelta;
-      if (sum >= -1 && sum <= 1) {
-        arr[level] = sum;
-        events.push({
-          type: curDelta > 0 ? "absorb" : "absorb-sub",
-          reg: regName,
-          level,
-          from: before,
-          to: sum,
-          carrySign: curDelta,
-        });
-        this._updateSensors();
-        return { overflow: false, events };
-      }
-
-      // sum === +2 (-> queda -1, cae +1) o sum === -2 (-> queda +1, cae -1)
-      const nextDigit = sum === 2 ? -1 : 1;
-      const carrySign = sum === 2 ? 1 : -1;
-      arr[level] = nextDigit;
-      events.push({
-        type: carrySign > 0 ? "carry-drop" : "borrow-drop",
-        reg: regName,
-        level,
-        from: before,
-        to: nextDigit,
-        nextLevel: level + 1,
-        carrySign,
-      });
-      curDelta = carrySign;
-      level += 1;
-    }
-
-    if (regName === "A") this.CF = curDelta;
-    this._updateSensors();
-    events.push({ type: "sensor-cf", reg: regName, cf: this.CF });
-    return { overflow: true, events };
-  }
-
-  dropSingleAddMarble(regName = "A", startLevel = 0) {
-    return this.dropSignedMarble(regName, startLevel, 1);
-  }
-
-  dropSingleSubMarble(regName = "A", startLevel = 0) {
-    return this.dropSignedMarble(regName, startLevel, -1);
-  }
-
-  injectColumnImpulse(mode, level, amount, regName = "A") {
-    // En bal3 `amount` puede ser -1, 0 o +1 (o entero con signo)
-    const count = Math.abs(amount);
-    if (count === 0) return [];
-    const baseSign = amount >= 0 ? 1 : -1;
-    const finalSign = mode === "sub" ? -baseSign : baseSign;
-    const events = [];
-    for (let k = 0; k < count; k++) {
-      events.push(...this.dropSignedMarble(regName, level, finalSign).events);
-    }
-    return events;
-  }
-
-  applyShiftedM(mode = "add", shiftK = 0, multiplierSign = 1) {
-    this.shiftK = shiftK;
-    if (multiplierSign === 0) return [];
-    const events = [];
-    const effectiveMode =
-      (mode === "add" && multiplierSign > 0) || (mode === "sub" && multiplierSign < 0)
-        ? "add"
-        : "sub";
-    for (let i = 0; i < this.wheelCount - shiftK; i++) {
-      const mTrit = this.M[i];
-      if (mTrit !== 0) {
-        events.push(...this.injectColumnImpulse(effectiveMode, i + shiftK, mTrit, "A"));
-      }
-    }
-    return events;
-  }
-}
-
-export function simulateBalancedAbacus(op, aVal, bVal, wheelCount = 10) {
-  const A0 = normalizeSignedBigInt(aVal);
-  const B0 = normalizeSignedBigInt(bVal);
-  const engine = new BalancedSeesawEngine(wheelCount);
-
-  if (op === "add" || op === "sub") {
-    engine.setRegisterFromBigInt("A", A0);
-    engine.setRegisterFromBigInt("M", B0);
-    const events = engine.applyShiftedM(op === "add" ? "add" : "sub", 0, 1);
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  if (op === "mul") {
-    engine.setRegisterFromBigInt("A", 0n);
-    engine.setRegisterFromBigInt("M", A0);
-    engine.setRegisterFromBigInt("Q", B0);
-    const events = [];
-    for (let k = 0; k < wheelCount; k++) {
-      const qk = engine.Q[k];
-      if (qk !== 0) {
-        events.push(...engine.applyShiftedM("add", k, qk));
-        engine.dropSignedMarble("Q", k, -qk);
-      }
-    }
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  if (op === "div") {
-    if (B0 === 0n) {
-      engine.DE = 1;
-      return { engine, resultA: A0, resultQ: 0n, CF: 0, ZF: 1, DE: 1, events: [{ type: "alarm-de" }] };
-    }
-    if (A0 < 0n || B0 < 0n) {
-      throw new RangeError("En Fase 1 la división en casita usa dividendo ≥ 0 y divisor > 0.");
-    }
-    engine.setRegisterFromBigInt("A", A0);
-    engine.setRegisterFromBigInt("M", B0);
-    engine.setRegisterFromBigInt("Q", 0n);
-
-    const qBig = A0 / B0;
-    const qTokens = formatBal3(qBig);
-    const events = [];
-    for (let idx = 0; idx < qTokens.length; idx++) {
-      const k = qTokens.length - 1 - idx;
-      const qTrit = tokenToTritVal(qTokens[idx]);
-      if (qTrit !== 0 && k < wheelCount) {
-        events.push(...engine.applyShiftedM("sub", k, qTrit));
-        events.push(...engine.dropSignedMarble("Q", k, qTrit).events);
-      }
-    }
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  throw new Error(`Operación no soportada en bal3: ${op}`);
-}
-
-/* ==========================================================================
-   2. PLANIFICADORES DE CUADERNO PARA TRINARIO BALANCEADO (+, −, ×, ÷)
-   ========================================================================== */
+export {
+  BalancedSeesawEngine,
+  balancedDivisionLadder,
+  decomposeBal3Floors,
+  flipBal3Tokens,
+  formatBal3,
+  normalizeSignedBigInt,
+  parseBal3,
+  simulateBalancedAbacus,
+  tokenToTritVal,
+  tritGlyphLabel,
+  tritValToToken,
+};
 
 export function addColBalanced(rawSum) {
   const d = (((rawSum + 1) % 3) + 3) % 3 - 1;
@@ -416,7 +40,15 @@ export function addColBalanced(rawSum) {
   return { digit: d, carryOut };
 }
 
-function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowIdx, stepPrefix = "bal-sum", emitAbacus = true) {
+function buildBalancedSumSteps(
+  aTokens,
+  bTokens,
+  width,
+  resultRowIdx,
+  carryRowIdx,
+  stepPrefix = "bal-sum",
+  emitAbacus = true
+) {
   const aPad = aTokens.padStart(width, " ");
   const bPad = bTokens.padStart(width, " ");
   const maxCols = Math.max(aTokens.length, bTokens.length);
@@ -426,6 +58,7 @@ function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowId
   for (let p = 0; p < maxCols; p++) {
     const col = width - 1 - p;
     const weightDec = (3n ** BigInt(p)).toString(10);
+    const nextWeightDec = (3n ** BigInt(p + 1)).toString(10);
     const da = aPad[col] === " " ? 0 : tokenToTritVal(aPad[col]);
     const db = bPad[col] === " " ? 0 : tokenToTritVal(bPad[col]);
     const raw = da + db + carry;
@@ -433,9 +66,14 @@ function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowId
     const dTok = tritValToToken(digit);
 
     const carryInTxt = carry !== 0 ? ` + acarreo ${tritGlyphLabel(carry)}` : "";
+    const prompt = `Piso ×${weightDec}: combina ${tritGlyphLabel(da)} y ${tritGlyphLabel(db)}${carryInTxt}. ¿Qué flecha queda en este piso?`;
+    const hint =
+      carryOut !== 0
+        ? `La suma vale ${raw} (sale de [−1, +1]): el balancín se voltea al lado opuesto y manda un impulso de 3 unidades al piso ×${nextWeightDec}.`
+        : `La suma vale ${raw} y cabe directo en un solo tope del balancín (−1, 0 o +1) sin voltearse.`;
     const story =
       carryOut !== 0
-        ? `Piso ×${weightDec}: ${tritGlyphLabel(da)} + ${tritGlyphLabel(db)}${carryInTxt} = ${raw}. Equivale a ${carryOut}×3 + (${digit}): pon ${tritGlyphLabel(digit)} y pasa ${carryOut > 0 ? "+1 ↑" : "−1 ↓"} al piso ×${(3n ** BigInt(p + 1)).toString(10)}.`
+        ? `Piso ×${weightDec}: ${tritGlyphLabel(da)} + ${tritGlyphLabel(db)}${carryInTxt} = ${raw}. Equivale a ${carryOut}×3 + (${digit}): pon ${tritGlyphLabel(digit)} y pasa ${carryOut > 0 ? "+1 ↑" : "−1 ↓"} al piso ×${nextWeightDec}.`
         : `Piso ×${weightDec}: ${tritGlyphLabel(da)} + ${tritGlyphLabel(db)}${carryInTxt} = ${raw}. Queda en equilibrio directo: pon ${tritGlyphLabel(digit)} sin acarreo.`;
 
     const xray = `En piso 3^${p}: (${da}) + (${db})${carry ? ` + (${carry})` : ""} = ${raw}₁₀ = (${carryOut})×3 + (${digit}).`;
@@ -453,6 +91,8 @@ function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowId
       db,
       carryIn: carry,
       carryOut,
+      prompt,
+      hint,
       story,
       xray,
       abacusAction: emitAbacus && db !== 0 ? { mode: "add", level: p, amount: db } : null,
@@ -469,7 +109,9 @@ function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowId
           power: p + 1,
           expectedVal: carryOut,
           expectedChar: cTok,
-          story: `Anota la pastilla de acarreo ${carryOut > 0 ? "+1 (↑)" : "−1 (↓)"} arriba del piso ×${(3n ** BigInt(p + 1)).toString(10)}.`,
+          prompt: `El balancín del piso ×${weightDec} se volteó: anota el acarreo firmado arriba del piso ×${nextWeightDec}.`,
+          hint: `Como la suma fue ${raw > 0 ? "positiva (+2)" : "negativa (−2)"}, cae una canica del mismo signo hacia ×${nextWeightDec}.`,
+          story: `Anota la pastilla de acarreo ${carryOut > 0 ? "+1 (↑)" : "−1 (↓)"} arriba del piso ×${nextWeightDec}.`,
           xray: `Acarreo firmado ${carryOut > 0 ? "+1" : "−1"} hacia 3^${p + 1}.`,
           abacusAction: null,
         });
@@ -482,6 +124,8 @@ function buildBalancedSumSteps(aTokens, bTokens, width, resultRowIdx, carryRowId
           power: maxCols,
           expectedVal: carryOut,
           expectedChar: cTok,
+          prompt: `Baja el acarreo que cayó del último piso para abrir el piso ×${(3n ** BigInt(maxCols)).toString(10)}.`,
+          hint: `El impulso que salió del piso anterior entra intacto al nuevo piso ×${(3n ** BigInt(maxCols)).toString(10)}.`,
           story: `Baja el acarreo final ${tritGlyphLabel(carryOut)} al nuevo piso ×${(3n ** BigInt(maxCols)).toString(10)}.`,
           xray: `Nuevo piso 3^${maxCols} recibe ${carryOut}.`,
           abacusAction: null,
@@ -548,11 +192,6 @@ export function planBalancedAddition(aVal, bVal) {
   };
 }
 
-/**
- * Resta en Trinario Balanceado: A − B = A + flip(B).
- * Empieza con 1 meta-paso interactivo «¡Voltear flechas del sustraendo!» y luego suma.
- * Permite A < B produciendo resultados negativos naturales (ej. 3 − 5 = ↓↑ = -2).
- */
 export function planBalancedSubtraction(aVal, bVal) {
   const A = normalizeSignedBigInt(aVal);
   const B = normalizeSignedBigInt(bVal);
@@ -571,9 +210,11 @@ export function planBalancedSubtraction(aVal, bVal) {
     col: tempWidth - 1,
     expectedVal: 0,
     expectedChar: "FLIP",
-    story: `En Trinario Balanceado restar es girar al revés cada flecha de abajo (↑ ↔ ↓) y luego sumar. Pulsa «¡Voltear flechas!».`,
+    prompt: "En Trinario Balanceado restar es invertir las flechas de abajo (↑ ↔ ↓) para convertir la resta en suma.",
+    hint: "Pulsa el botón «¡Voltear flechas de abajo!» (o Enter) para cambiar el signo del sustraendo y del registro M.",
+    story: "En Trinario Balanceado restar es girar al revés cada flecha de abajo (↑ ↔ ↓) y luego sumar. Pulsa «¡Voltear flechas!».",
     xray: `${A}₁₀ − (${B}₁₀) = ${A}₁₀ + (${-B}₁₀). Voltear ${tokensToDisplayString(bStr, "bal3")} da ${tokensToDisplayString(negBStr, "bal3")}.`,
-    abacusAction: null,
+    abacusAction: { mode: "flip-m" },
   };
 
   const sumSteps = buildBalancedSumSteps(aStr, negBStr, tempWidth, 3, 0, "bal-sub", false).map((st) => {
@@ -608,12 +249,6 @@ export function planBalancedSubtraction(aVal, bVal) {
   };
 }
 
-/**
- * Multiplicación en Trinario Balanceado:
- *  - Cada trit de Q produce una fila parcial sin acarreo interno (× ↑ = igual, × ↓ = flechas volteadas).
- *  - Si hay 2 o más parciales no nulos, se reducen sumando de dos en dos (acumulador por pares)
- *    garantizando que ningún acarreo supere jamás {-1, 0, +1}.
- */
 export function planBalancedMultiplication(aVal, bVal) {
   const A = normalizeSignedBigInt(aVal);
   const Q = normalizeSignedBigInt(bVal);
@@ -654,6 +289,8 @@ export function planBalancedMultiplication(aVal, bVal) {
           power: 0,
           expectedVal: 0,
           expectedChar: "0",
+          prompt: "Uno de los factores está en equilibrio neutro (•). ¿Qué queda al multiplicar por cero?",
+          hint: "Multiplicar por • (0) siempre deja el producto en equilibrio neutro.",
           story: "Multiplicar por • (0) deja todo en equilibrio: escribe •.",
           xray: `${A}₁₀ × ${Q}₁₀ = 0₁₀.`,
           abacusAction: null,
@@ -662,7 +299,6 @@ export function planBalancedMultiplication(aVal, bVal) {
     };
   }
 
-  // Recolectamos trits no nulos del multiplicador Q
   const nonZeroSpecs = [];
   for (let k = 0; k < qStr.length; k++) {
     const tok = qStr[qStr.length - 1 - k];
@@ -694,9 +330,19 @@ export function planBalancedMultiplication(aVal, bVal) {
     for (let i = 0; i < sp.partialStr.length; i++) {
       const ch = sp.partialStr[sp.partialStr.length - 1 - i];
       const v = tokenToTritVal(ch);
+      const origCh = aStr[aStr.length - 1 - i];
+      const origV = tokenToTritVal(origCh);
       const col = tempWidth - 1 - sp.shift - i;
       const aCol = tempWidth - 1 - i;
       const qCol = tempWidth - 1 - sp.shift;
+      const prompt =
+        sp.qTrit === 1
+          ? `Multiplica ${tritGlyphLabel(origV)} por ↑ (+1) en esta fila parcial.`
+          : `Multiplica ${tritGlyphLabel(origV)} por ↓ (−1) en esta fila parcial.`;
+      const hint =
+        sp.qTrit === 1
+          ? "Multiplicar por ↑ (+1) deja la flecha original tal como está, sin acarreo."
+          : "Multiplicar por ↓ (−1) invierte el sentido de la flecha original (↑ ↔ ↓).";
       const ruleExplain =
         sp.qTrit === 1
           ? `Multiplicar por ↑ (+1) copia la misma flecha (${tritGlyphLabel(v)}).`
@@ -717,6 +363,8 @@ export function planBalancedMultiplication(aVal, bVal) {
         power: i + sp.shift,
         expectedVal: v,
         expectedChar: ch,
+        prompt,
+        hint,
         story: ruleExplain,
         xray: `(${sp.qTrit}) × piso 3^${i} → ${v}.`,
         abacusAction:
@@ -727,7 +375,6 @@ export function planBalancedMultiplication(aVal, bVal) {
     }
   }
 
-  // Reducción acumulada de dos en dos para mantener carry ∈ {-1, 0, +1} siempre
   const reductionRows = [];
   if (multiRow) {
     let accStr = nonZeroSpecs[0].shiftedTokens;
@@ -743,7 +390,7 @@ export function planBalancedMultiplication(aVal, bVal) {
         nextTermStr,
         tempWidth,
         sumRowIdx,
-        null, // Los indicadores visuales de acarreo se pintan sobre la fila de suma activa
+        null,
         `bal-mul-red${m}`,
         false
       ).map((st) => ({
@@ -790,13 +437,6 @@ export function planBalancedMultiplication(aVal, bVal) {
   };
 }
 
-/**
- * División Euclidiana en Casita para Trinario Balanceado (D >= 0, d > 0 -> 0 <= R < d).
- * Usa el teorema exacto del intervalo alcanzable:
- *   R_rem = D_rest - q_k * d * 3^k  ∈  [ -d*(3^k - 1)/2 ,  d*(3^k + 1)/2 )
- * Garantiza solución única sin callejones sin salida para cualquier divisor d >= 1 (par o impar),
- * sin borrar celdas al final y coincidiendo 1:1 con la casita Decimal derecha.
- */
 export function planBalancedDivision(dividendVal, divisorVal) {
   const D = normalizeSignedBigInt(dividendVal);
   const d = normalizeSignedBigInt(divisorVal);
@@ -824,7 +464,6 @@ export function planBalancedDivision(dividendVal, divisorVal) {
   const quotientStr = formatBal3(quotientBig);
   const remainderStr = formatBal3(remainderBig);
 
-  // Alineamos columnas sobre max(dividendStr.length, quotientStr.length)
   const nCols = Math.max(dividendStr.length, quotientStr.length);
   const divPadded = dividendStr.padStart(nCols, "0");
 
@@ -854,6 +493,8 @@ export function planBalancedDivision(dividendVal, divisorVal) {
           valid: cand === 0,
         })),
       },
+      prompt: `Compara el dividendo ${tokensToDisplayString(dividendStr, "bal3")} con el divisor ${tokensToDisplayString(divisorStr, "bal3")}. ¿Cuántas veces cabe?`,
+      hint: `Como ${D}₁₀ < ${d}₁₀, ya está dentro del resto final sin quitar nada.`,
       story: `Como ${D}₁₀ es menor que ${d}₁₀, cabe • (0) veces y sobran ${tokensToDisplayString(remainderStr, "bal3")}.`,
       xray: `${D}₁₀ ÷ ${d}₁₀ = 0₁₀ con resto ${D}₁₀.`,
       abacusAction: null,
@@ -871,6 +512,8 @@ export function planBalancedDivision(dividendVal, divisorVal) {
         col: c,
         expectedVal: tokenToTritVal(remChars[i]),
         expectedChar: remChars[i],
+        prompt: "Anota el resto final de la división.",
+        hint: `Como el cociente fue •, sobra el dividendo completo (${tokensToDisplayString(remainderStr, "bal3")}).`,
         story: `Escribe el resto final ${tokensToDisplayString(remainderStr, "bal3")} (${D}₁₀).`,
         xray: `Resto final = ${D}₁₀.`,
         abacusAction: null,
@@ -946,6 +589,8 @@ export function planBalancedDivision(dividendVal, divisorVal) {
         maxReachExcl,
         candidates,
       },
+      prompt: `Piso ×${pow3}: restante actual ${dRest}₁₀. Elige ↑, • o ↓ para que el nuevo resto quede dentro de [${minReach}, ${maxReachExcl - 1n}].`,
+      hint: `Mira la Balanza de Alcance a la derecha: solo una de las tres opciones deja el restante dentro del rango [${minReach}, ${maxReachExcl - 1n}].`,
       story:
         qTrit === 1
           ? `Piso ×${pow3}: pon ↑ (+1) en el cociente; quitas ${stepUnit}₁₀ y quedan ${nextRest}₁₀ dentro del rango alcanzable [${minReach}, ${maxReachExcl - 1n}].`
@@ -959,7 +604,6 @@ export function planBalancedDivision(dividendVal, divisorVal) {
     if (qTrit !== 0 || isLast) {
       if (qTrit !== 0) {
         const subRowIdx = workRowCounter++;
-        // Magnitud del múltiplo desplazado o local en esta columna
         const multStr = formatBal3(BigInt(Math.abs(qTrit)) * d);
         visualRows.push({
           type: "subtrahend",
@@ -978,6 +622,8 @@ export function planBalancedDivision(dividendVal, divisorVal) {
               col: c,
               expectedVal: tokenToTritVal(multStr[i]),
               expectedChar: multStr[i],
+              prompt: `Anota el ajuste del divisor en este piso (con signo ${qTrit > 0 ? "−" : "+"}).`,
+              hint: `Copia aquí la representación de ${d}₁₀ (${tokensToDisplayString(multStr, "bal3")}) alineada al piso ×${pow3}.`,
               story:
                 qTrit > 0
                   ? `Escribe el divisor ${tokensToDisplayString(multStr, "bal3")} para restarlo en este piso.`
@@ -1009,6 +655,8 @@ export function planBalancedDivision(dividendVal, divisorVal) {
             col: c,
             expectedVal: tokenToTritVal(remChars[i]),
             expectedChar: remChars[i],
+            prompt: "Escribe el resto final euclidiano debajo de la última cuenta.",
+            hint: `El sobrante final después de cerrar la columna ×1 es ${nextRest}₁₀.`,
             story: `Resto final euclidiano: ${tokensToDisplayString(remainderStr, "bal3")} (${nextRest}₁₀), idéntico a la casita Decimal.`,
             xray: `Comprobación: ${d}₁₀ × ${quotientBig}₁₀ + ${nextRest}₁₀ = ${D}₁₀.`,
             abacusAction: null,

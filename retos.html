@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Expedición de 11 Misiones · Bases y Gravedad</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261212a" />
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -34,6 +34,16 @@
 
         <div id="missionStripHost"></div>
 
+        <div class="bet-bar" id="missionBetBar" hidden>
+          <span style="font-size:0.86rem;font-weight:700;color:var(--ink-silver);">Apuesta de canicas: ¿cuántos acarreos caerán?</span>
+          <div class="bet-pills" id="missionBetPills">
+            <button type="button" class="bet-pill" data-bet="0" aria-pressed="false">0</button>
+            <button type="button" class="bet-pill" data-bet="1" aria-pressed="false">1</button>
+            <button type="button" class="bet-pill" data-bet="2" aria-pressed="false">2</button>
+            <button type="button" class="bet-pill" data-bet="3+" aria-pressed="false">3+</button>
+          </div>
+        </div>
+
         <div class="notebook-stage" id="missionStage"></div>
         <div class="xray-band" id="missionXray" hidden></div>
         <div class="story-box" id="missionStory" style="margin-top:14px;" aria-live="polite"></div>
@@ -43,61 +53,152 @@
             <button type="button" class="btn-ghost" id="btnMissionHint">Pista (H)</button>
             <button type="button" class="btn-ghost" id="btnMissionXray" aria-pressed="false">Rayos-X ₁₀</button>
           </div>
-          <button type="button" class="btn-primary" id="btnNextExercise" hidden>Siguiente reto →</button>
+          <button type="button" class="btn-primary" id="btnNextExercise" hidden>Siguiente reto (Enter) →</button>
         </div>
 
         <div class="keypad" id="missionKeypad"></div>
       </div>
 
-      <div class="chamber">
-        <h2 class="chamber-title">Mapa de Misiones</h2>
-        <div id="levelsList" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;"></div>
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="chamber">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 class="chamber-title" style="margin:0;">Ábaco de la Misión</h2>
+            <span class="mono" style="font-size:0.8rem;color:var(--emerald);">En vivo</span>
+          </div>
+          <div class="svg-well" id="missionAbacusMount"></div>
+        </div>
+
+        <div class="chamber">
+          <h2 class="chamber-title">Mapa de Misiones</h2>
+          <div id="levelsList" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;"></div>
+        </div>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import { mountTopbar, renderSystemStripHTML } from "./js/shell-ui.js";
+    import {
+      getStageMode,
+      isSystemVisibleInStage,
+      mountTopbar,
+      renderSystemStripHTML,
+      setStoryBox,
+    } from "./js/shell-ui.js";
     import { getSystemSpec, resolveSystemId } from "./js/numeral-systems.js";
-    import { planSystemOperation } from "./js/arithmetic-steps.js";
+    import {
+      applyAbacusStepAction,
+      planSystemOperation,
+      syncAbacusToPlanProgress,
+    } from "./js/arithmetic-steps.js";
     import { NotebookGridController } from "./js/notebook-grid-ui.js";
+    import { GravityAbacusView } from "./js/gravity-abacus-svg.js";
+    import { evaluateCarryBet } from "./js/kids-labs.js";
     import { EXPEDITION_LEVELS, loadProgress, resetProgress } from "./js/progress.js";
+    import { sound } from "./js/sound.js";
 
     mountTopbar("retos.html");
     const missionStripHost = document.getElementById("missionStripHost");
+    const missionStory = document.getElementById("missionStory");
+    const missionBetBar = document.getElementById("missionBetBar");
 
     let currentLevelIdx = 0;
     let currentExIdx = 0;
     let xrayOn = false;
+    let missionCarryBet = null;
+    let activeSysId = "10";
+    let resetArmed = false;
 
     const btnNextExercise = document.getElementById("btnNextExercise");
+    const btnResetStats = document.getElementById("btnResetStats");
+
+    const abacusView = new GravityAbacusView(document.getElementById("missionAbacusMount"), {
+      base: "10",
+      wheelCount: 6,
+      onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+    });
+
+    function advanceExercise() {
+      const mode = getStageMode();
+      const lvl = EXPEDITION_LEVELS[currentLevelIdx];
+      if (currentExIdx + 1 < lvl.exercises.length) {
+        currentExIdx += 1;
+      } else {
+        let nextIdx = (currentLevelIdx + 1) % EXPEDITION_LEVELS.length;
+        for (let step = 0; step < EXPEDITION_LEVELS.length; step++) {
+          if (isSystemVisibleInStage(EXPEDITION_LEVELS[nextIdx].base, mode)) break;
+          nextIdx = (nextIdx + 1) % EXPEDITION_LEVELS.length;
+        }
+        currentLevelIdx = nextIdx;
+        currentExIdx = 0;
+      }
+      loadCurrentMissionExercise();
+    }
 
     const controller = new NotebookGridController({
       stageEl: document.getElementById("missionStage"),
       keypadEl: document.getElementById("missionKeypad"),
-      storyEl: document.getElementById("missionStory"),
+      storyEl: missionStory,
       xrayEl: document.getElementById("missionXray"),
-      onSolved: () => {
+      onStepAbacus: async (action) => {
+        if (!action) return;
+        const evs = applyAbacusStepAction(abacusView.engine, action, activeSysId);
+        await abacusView.animateEvents(evs);
+      },
+      onUndoAbacus: (plan, stepCount) => {
+        syncAbacusToPlanProgress(abacusView, plan, stepCount);
+      },
+      onSolved: (plan) => {
         btnNextExercise.hidden = false;
+        if (missionCarryBet !== null && (plan.op === "add" || plan.op === "mul")) {
+          const res = evaluateCarryBet(plan, missionCarryBet);
+          setStoryBox(
+            missionStory,
+            res.hit ? "¡Misión completada y predicción exacta!" : "Misión completada (revisa tu apuesta)",
+            res.summary,
+            res.hit ? "verified" : "normal"
+          );
+        }
         renderStatsAndLevels();
       },
+      onNextAction: () => {
+        if (!btnNextExercise.hidden) advanceExercise();
+      },
+    });
+
+    document.querySelectorAll("#missionBetPills .bet-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        missionCarryBet = btn.dataset.bet;
+        document.querySelectorAll("#missionBetPills .bet-pill").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        btn.blur();
+      });
     });
 
     function loadCurrentMissionExercise() {
       const lvl = EXPEDITION_LEVELS[currentLevelIdx];
       const ex = lvl.exercises[currentExIdx];
       const sysId = resolveSystemId(ex.base || lvl.base);
+      const op = ex.op || lvl.op;
+      activeSysId = sysId;
 
       document.documentElement.setAttribute("data-base", sysId);
       missionStripHost.innerHTML = renderSystemStripHTML(sysId);
       btnNextExercise.hidden = true;
+
+      missionCarryBet = null;
+      missionBetBar.hidden = !(op === "add" || op === "mul");
+      document.querySelectorAll("#missionBetPills .bet-pill").forEach((b) => {
+        b.setAttribute("aria-pressed", "false");
+      });
 
       document.getElementById("missionTitle").textContent = lvl.title;
       document.getElementById("missionDesc").textContent = lvl.description;
       document.getElementById("missionCounter").textContent = `Reto ${currentExIdx + 1} de ${lvl.exercises.length}`;
 
       const isLastExerciseOfLevel = currentExIdx === lvl.exercises.length - 1;
-      const plan = planSystemOperation(ex.op || lvl.op, ex.a, ex.b, sysId, { mode: "written" });
+      const plan = planSystemOperation(op, ex.a, ex.b, sysId, { mode: "written" });
+      syncAbacusToPlanProgress(abacusView, plan, 0);
       controller.loadPlan(plan, {
         levelId: isLastExerciseOfLevel ? lvl.id : null,
         xrayVisible: xrayOn,
@@ -107,6 +208,7 @@
 
     function renderStatsAndLevels() {
       const st = loadProgress();
+      const stageMode = getStageMode();
       const statsRow = document.getElementById("statsRow");
       const order = [
         { id: "10", cssVar: "--base-10" },
@@ -116,7 +218,8 @@
         { id: "hex6", cssVar: "--base-6" },
         { id: "8", cssVar: "--base-8" },
         { id: "16", cssVar: "--base-16" },
-      ];
+      ].filter((item) => isSystemVisibleInStage(item.id, stageMode));
+
       statsRow.innerHTML = order
         .map(({ id, cssVar }) => {
           const spec = getSystemSpec(id);
@@ -135,6 +238,7 @@
 
       const levelsList = document.getElementById("levelsList");
       levelsList.innerHTML = EXPEDITION_LEVELS.map((lvl, idx) => {
+        if (!isSystemVisibleInStage(lvl.base, stageMode)) return "";
         const doneCount = st.completedLevels[lvl.id] || 0;
         const isCurrent = idx === currentLevelIdx;
         const spec = getSystemSpec(lvl.base);
@@ -159,35 +263,56 @@
         btn.addEventListener("click", () => {
           currentLevelIdx = Number(btn.dataset.idx);
           currentExIdx = 0;
+          btn.blur();
           loadCurrentMissionExercise();
         });
       });
     }
 
     btnNextExercise.addEventListener("click", () => {
-      const lvl = EXPEDITION_LEVELS[currentLevelIdx];
-      if (currentExIdx + 1 < lvl.exercises.length) {
-        currentExIdx += 1;
-      } else if (currentLevelIdx + 1 < EXPEDITION_LEVELS.length) {
-        currentLevelIdx += 1;
-        currentExIdx = 0;
-      } else {
-        currentExIdx = 0;
-      }
-      loadCurrentMissionExercise();
+      btnNextExercise.blur();
+      advanceExercise();
     });
 
-    document.getElementById("btnMissionHint").addEventListener("click", () => controller.revealHint());
+    document.getElementById("btnMissionHint").addEventListener("click", (ev) => {
+      ev.currentTarget.blur();
+      controller.revealHint();
+    });
+
     const btnXray = document.getElementById("btnMissionXray");
     btnXray.addEventListener("click", () => {
       xrayOn = !xrayOn;
       btnXray.setAttribute("aria-pressed", String(xrayOn));
+      btnXray.blur();
       controller.setXray(xrayOn);
     });
 
-    document.getElementById("btnResetStats").addEventListener("click", () => {
+    btnResetStats.addEventListener("click", () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        btnResetStats.textContent = "¿Seguro? Pulsa otra vez para reiniciar";
+        btnResetStats.blur();
+        setTimeout(() => {
+          resetArmed = false;
+          btnResetStats.textContent = "Reiniciar progreso";
+        }, 4000);
+        return;
+      }
+      resetArmed = false;
+      btnResetStats.textContent = "Reiniciar progreso";
+      btnResetStats.blur();
       resetProgress();
       renderStatsAndLevels();
+    });
+
+    window.addEventListener("numerals:stage", (ev) => {
+      if (!isSystemVisibleInStage(EXPEDITION_LEVELS[currentLevelIdx].base, ev.detail)) {
+        currentLevelIdx = 0;
+        currentExIdx = 0;
+        loadCurrentMissionExercise();
+      } else {
+        renderStatsAndLevels();
+      }
     });
 
     loadCurrentMissionExercise();

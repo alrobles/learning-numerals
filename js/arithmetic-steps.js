@@ -1,8 +1,8 @@
 /**
  * arithmetic-steps.js
- * Motores deterministas paso a paso para Suma (+), Resta (−), Multiplicación (×)
- * y División en casita (÷ con resta escrita o directa saltando pasos) en los 7 sistemas
- * ('2', 'bal3', 'geo4', 'hex6', '8', '10', '16'), acoplados al Ábaco de Gravedad.
+ * Planificadores deterministas de cuaderno paso a paso para Suma (+), Resta (−),
+ * Multiplicación (×) y División en casita (÷ escrita o directa saltando pasos)
+ * con narración sin spoilers (`prompt` → `hint` → `story`).
  */
 
 import {
@@ -26,6 +26,22 @@ import {
   planBalancedMultiplication,
   planBalancedSubtraction,
 } from "./balanced-ternary.js";
+import {
+  GravityAbacusEngine,
+  applyAbacusStepAction,
+  simulateGravityAbacus,
+  syncAbacusToPlanProgress,
+} from "./abacus-engine.js";
+import { buildMultiplesRadar, planDivision } from "./division-planners.js";
+
+export {
+  GravityAbacusEngine,
+  applyAbacusStepAction,
+  buildMultiplesRadar,
+  planDivision,
+  simulateGravityAbacus,
+  syncAbacusToPlanProgress,
+};
 
 function digitExplanationLabel(val, base) {
   const ch = valToChar(val);
@@ -36,9 +52,7 @@ function digitExplanationLabel(val, base) {
 }
 
 function strExplanationLabel(str, base) {
-  if (base === 6) {
-    return `${tokensToDisplayString(str, "hex6")}₆`;
-  }
+  if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   if (base === 4) {
     const glyphs = String(str)
       .split("")
@@ -50,289 +64,9 @@ function strExplanationLabel(str, base) {
 }
 
 function xrayBaseStr(str, base) {
-  if (base === 6) {
-    return `${tokensToDisplayString(str, "hex6")}₆`;
-  }
+  if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   return `${str}${BASE_META[base].sub}`;
 }
-
-/* ==========================================================================
-   1. SIMULADOR MECÁNICO: ÁBACO DE GRAVEDAD MULTIBASE (Q, M, A)
-   ========================================================================== */
-
-/**
- * Simula físicamente el Ábaco de Gravedad con ruedas de escape de `base` dientes.
- * Nivel 0 (arriba) = B^0 = 1; Nivel i = B^i (gravedad hacia abajo ↓ = potencias mayores).
- */
-export class GravityAbacusEngine {
-  constructor(base = 10, wheelCount = 6) {
-    this.base = assertSupportedBase(base);
-    this.wheelCount = wheelCount;
-    this.reset();
-  }
-
-  reset() {
-    this.Q = new Array(this.wheelCount).fill(0);
-    this.M = new Array(this.wheelCount).fill(0);
-    this.A = new Array(this.wheelCount).fill(0);
-    this.CF = 0; // Sensor de desborde / préstamo final bajo la última rueda
-    this.ZF = 1; // Sensor NOR físico en Q (1 cuando todas las ruedas Q están en 0)
-    this.DE = 0; // Alarma física de división entre cero (M = 0)
-    this.shiftK = 0;
-    this.totalMarblesDropped = 0;
-    this.totalCarryDrops = 0;
-  }
-
-  setRegisterFromBigInt(regName, value) {
-    const arr = this[regName];
-    let n = normalizeBigInt(value);
-    const bigB = BigInt(this.base);
-    for (let i = 0; i < this.wheelCount; i++) {
-      arr[i] = Number(n % bigB);
-      n = n / bigB;
-    }
-    this._updateSensors();
-    return n > 0n; // true si excedió la capacidad de ruedas
-  }
-
-  getRegisterBigInt(regName) {
-    const arr = this[regName];
-    const bigB = BigInt(this.base);
-    let acc = 0n;
-    for (let i = this.wheelCount - 1; i >= 0; i--) {
-      acc = acc * bigB + BigInt(arr[i]);
-    }
-    return acc;
-  }
-
-  _updateSensors() {
-    this.ZF = this.Q.every((d) => d === 0) ? 1 : 0;
-  }
-
-  /**
-   * Deja caer 1 canica de suma en el nivel `startLevel` de un registro ('A' o 'Q').
-   * Cada cruce (B-1) -> 0 libera 1 canica por gravedad hacia el nivel i + 1 (↓).
-   */
-  dropSingleAddMarble(regName = "A", startLevel = 0) {
-    const arr = this[regName];
-    const events = [];
-    this.totalMarblesDropped += 1;
-
-    let level = startLevel;
-    while (level < this.wheelCount) {
-      const before = arr[level];
-      if (before < this.base - 1) {
-        arr[level] = before + 1;
-        events.push({
-          type: "absorb",
-          reg: regName,
-          level,
-          from: before,
-          to: arr[level],
-        });
-        this._updateSensors();
-        return { overflow: false, events };
-      }
-      // Cruza la muesca dorada (B-1) -> 0 y suelta canica de acarreo vertical ↓
-      arr[level] = 0;
-      this.totalCarryDrops += 1;
-      events.push({
-        type: "carry-drop",
-        reg: regName,
-        level,
-        from: before,
-        to: 0,
-        nextLevel: level + 1,
-      });
-      level += 1;
-    }
-
-    if (regName === "A") this.CF = 1;
-    this._updateSensors();
-    events.push({ type: "sensor-cf", reg: regName, cf: 1 });
-    return { overflow: true, events };
-  }
-
-  /**
-   * Deja caer 1 canica de resta (trinquete invertido) en el nivel `startLevel`.
-   * Si la rueda está en 0, gira 0 -> (B-1) y suelta 1 canica de préstamo hacia i + 1 (↓).
-   */
-  dropSingleSubMarble(regName = "A", startLevel = 0) {
-    const arr = this[regName];
-    const events = [];
-    this.totalMarblesDropped += 1;
-
-    let level = startLevel;
-    while (level < this.wheelCount) {
-      const before = arr[level];
-      if (before > 0) {
-        arr[level] = before - 1;
-        events.push({
-          type: "absorb-sub",
-          reg: regName,
-          level,
-          from: before,
-          to: arr[level],
-        });
-        this._updateSensors();
-        return { underflow: false, events };
-      }
-      // Cruza de 0 -> (B-1) y cae canica de préstamo ↓ al piso inferior (mayor potencia)
-      arr[level] = this.base - 1;
-      this.totalCarryDrops += 1;
-      events.push({
-        type: "borrow-drop",
-        reg: regName,
-        level,
-        from: 0,
-        to: this.base - 1,
-        nextLevel: level + 1,
-      });
-      level += 1;
-    }
-
-    if (regName === "A") this.CF = 1;
-    this._updateSensors();
-    events.push({ type: "sensor-cf", reg: regName, cf: 1 });
-    return { underflow: true, events };
-  }
-
-  /**
-   * Inyecta `amount` unidades en el nivel `level` (impulso de una columna M_i).
-   */
-  injectColumnImpulse(mode, level, amount, regName = "A") {
-    const allEvents = [];
-    for (let k = 0; k < amount; k++) {
-      const res =
-        mode === "sub"
-          ? this.dropSingleSubMarble(regName, level)
-          : this.dropSingleAddMarble(regName, level);
-      allEvents.push(...res.events);
-    }
-    return allEvents;
-  }
-
-  /**
-   * Ejecuta M sumado o restado a A con el riel desplazador en offset `shiftK` (× B^shiftK).
-   */
-  applyShiftedM(mode = "add", shiftK = 0, multiplierCount = 1) {
-    this.shiftK = shiftK;
-    const events = [];
-    for (let rep = 0; rep < multiplierCount; rep++) {
-      for (let i = 0; i < this.wheelCount - shiftK; i++) {
-        const mDigit = this.M[i];
-        if (mDigit > 0) {
-          events.push(...this.injectColumnImpulse(mode, i + shiftK, mDigit, "A"));
-        }
-      }
-    }
-    return events;
-  }
-}
-
-export function simulateGravityAbacus(op, aVal, bVal, base = 10, wheelCount = 8) {
-  const b = assertSupportedBase(base);
-  const A0 = normalizeBigInt(aVal);
-  const B0 = normalizeBigInt(bVal);
-  const engine = new GravityAbacusEngine(b, wheelCount);
-
-  if (op === "add") {
-    engine.setRegisterFromBigInt("A", A0);
-    engine.setRegisterFromBigInt("M", B0);
-    const events = engine.applyShiftedM("add", 0, 1);
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  if (op === "sub") {
-    engine.setRegisterFromBigInt("A", A0);
-    engine.setRegisterFromBigInt("M", B0);
-    const events = engine.applyShiftedM("sub", 0, 1);
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  if (op === "mul") {
-    engine.setRegisterFromBigInt("A", 0n);
-    engine.setRegisterFromBigInt("M", A0);
-    engine.setRegisterFromBigInt("Q", B0);
-    const events = [];
-    // Desplazamiento por potencia B^k para cada rueda Q_k
-    for (let k = 0; k < wheelCount; k++) {
-      const qk = engine.Q[k];
-      if (qk > 0) {
-        events.push(...engine.applyShiftedM("add", k, qk));
-        engine.injectColumnImpulse("sub", k, qk, "Q");
-      }
-    }
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"),
-      resultQ: engine.getRegisterBigInt("Q"),
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  if (op === "div") {
-    engine.setRegisterFromBigInt("A", A0);
-    engine.setRegisterFromBigInt("M", B0);
-    engine.setRegisterFromBigInt("Q", 0n);
-    if (B0 === 0n) {
-      engine.DE = 1;
-      return {
-        engine,
-        resultA: A0,
-        resultQ: 0n,
-        CF: 0,
-        ZF: 1,
-        DE: 1,
-        events: [{ type: "alarm-de" }],
-      };
-    }
-    const events = [];
-    const bigB = BigInt(b);
-    // Resta repetida desplazada desde la potencia más alta B^k hasta B^0
-    for (let k = wheelCount - 1; k >= 0; k--) {
-      const shiftedM = B0 * bigB ** BigInt(k);
-      while (engine.getRegisterBigInt("A") >= shiftedM) {
-        events.push(...engine.applyShiftedM("sub", k, 1));
-        events.push(...engine.dropSingleAddMarble("Q", k).events);
-      }
-    }
-    return {
-      engine,
-      resultA: engine.getRegisterBigInt("A"), // Resto final en A
-      resultQ: engine.getRegisterBigInt("Q"), // Cociente final en Q
-      CF: engine.CF,
-      ZF: engine.ZF,
-      DE: engine.DE,
-      events,
-    };
-  }
-
-  throw new Error(`Operación desconocida: ${op}`);
-}
-
-/* ==========================================================================
-   2. PLANIFICADORES DE CUADERNO COLUMNAR (+, −, ×, ÷ CASITA)
-   ========================================================================== */
 
 /**
  * Planifica una Suma (+) columnar en Base B.
@@ -347,7 +81,7 @@ export function planAddition(aVal, bVal, base = 10) {
   const bStrRaw = formatInBase(M, b);
   const sumStr = formatInBase(sum, b);
 
-  const width = Math.max(aStrRaw.length, bStrRaw.length) + 1; // +1 columna izquierda para posible acarreo final
+  const width = Math.max(aStrRaw.length, bStrRaw.length) + 1;
   const aPadded = aStrRaw.padStart(width, " ");
   const bPadded = bStrRaw.padStart(width, " ");
   const maxOperandCols = Math.max(aStrRaw.length, bStrRaw.length);
@@ -370,6 +104,11 @@ export function planAddition(aVal, bVal, base = 10) {
     const floorDec = (BigInt(b) ** BigInt(p)).toString(10);
     const nextFloorDec = (BigInt(b) ** BigInt(p + 1)).toString(10);
 
+    const prompt = `Piso ×${floorDec}: suma ${aLbl} + ${bLbl}${carryTxt}. ¿Qué cifra queda en esta rueda?`;
+    const hint =
+      nextCarry > 0
+        ? `Juntas ${raw} unidades en total: la rueda da la vuelta al llegar a ${b} y deja caer acarreo al piso ×${nextFloorDec}.`
+        : `Juntas ${raw} unidades: no alcanza ${b}, así que cabe todo en esta sola rueda sin acarreo.`;
     const story =
       nextCarry > 0
         ? `Piso ×${floorDec}: ${aLbl} + ${bLbl}${carryTxt} = ${raw} canicas. Llenas ${nextCarry} ${BASE_META[b].packNoun} (cae ${nextCarry} acarreo ↓) y sobran ${digitExplanationLabel(digit, b)}.`
@@ -390,6 +129,8 @@ export function planAddition(aVal, bVal, base = 10) {
       db,
       carryIn: carry,
       carryOut: nextCarry,
+      prompt,
+      hint,
       story,
       xray,
       abacusAction: { mode: "add", level: p, amount: db },
@@ -405,11 +146,14 @@ export function planAddition(aVal, bVal, base = 10) {
           power: p + 1,
           expectedVal: nextCarry,
           expectedChar: valToChar(nextCarry),
+          prompt: `Cayó acarreo desde el piso ×${floorDec}: anótalo arriba del piso ×${nextFloorDec}.`,
+          hint: `Cuenta cuántos paquetes completos de ${b} se llenaron en el piso anterior.`,
           story: `Anota ${digitExplanationLabel(nextCarry, b)} de acarreo arriba del piso ×${nextFloorDec} (la canica que cayó al siguiente piso).`,
           xray: `1 paquete de ${b}^${p + 1} pasa a la columna izquierda.`,
           abacusAction: null,
         });
       } else {
+        const leadFloorDec = (BigInt(b) ** BigInt(maxOperandCols)).toString(10);
         steps.push({
           id: `sum-overflow`,
           kind: "result-digit",
@@ -418,7 +162,9 @@ export function planAddition(aVal, bVal, base = 10) {
           power: maxOperandCols,
           expectedVal: nextCarry,
           expectedChar: valToChar(nextCarry),
-          story: `Baja ${digitExplanationLabel(nextCarry, b)} de acarreo final al nuevo piso ×${(BigInt(b) ** BigInt(maxOperandCols)).toString(10)}.`,
+          prompt: `El acarreo del último piso abre una columna nueva (×${leadFloorDec}). ¿Qué cifra baja ahí?`,
+          hint: `La canica que salió del último piso entra directo al nuevo piso ×${leadFloorDec}.`,
+          story: `Baja ${digitExplanationLabel(nextCarry, b)} de acarreo final al nuevo piso ×${leadFloorDec}.`,
           xray: `El acarreo final abre el piso ${b}^${maxOperandCols}.`,
           abacusAction: null,
         });
@@ -455,7 +201,7 @@ export function planSubtraction(aVal, bVal, base = 10) {
   const A = normalizeBigInt(aVal);
   const M = normalizeBigInt(bVal);
   if (A < M) {
-    throw new RangeError("En sistemas sin signo el minuendo debe ser mayor o igual al sustraendo.");
+    throw new RangeError("En la resta directa de Fase 1 el minuendo debe ser mayor o igual al sustraendo.");
   }
   const diff = A - M;
 
@@ -469,12 +215,13 @@ export function planSubtraction(aVal, bVal, base = 10) {
   const working = [...aDigits];
 
   const steps = [];
-  const borrowMarks = []; // Registro visual de préstamos por columna
+  const borrowMarks = [];
 
   for (let p = 0; p < width; p++) {
     const col = width - 1 - p;
     const db = bPadded[col] === " " ? 0 : charToVal(bPadded[col]);
-    let top = working[col];
+    const origTop = working[col];
+    let top = origTop;
     let borrowed = false;
     let donorCol = -1;
 
@@ -484,6 +231,9 @@ export function planSubtraction(aVal, bVal, base = 10) {
       while (donorCol >= 0 && working[donorCol] === 0) {
         working[donorCol] = b - 1;
         donorCol -= 1;
+      }
+      if (donorCol < 0) {
+        throw new RangeError("Préstamo fuera de rango: minuendo menor que sustraendo.");
       }
       working[donorCol] -= 1;
       top += b;
@@ -499,6 +249,12 @@ export function planSubtraction(aVal, bVal, base = 10) {
     const resCh = valToChar(resDigit);
     const floorDec = (BigInt(b) ** BigInt(p)).toString(10);
 
+    const prompt = borrowed
+      ? `Piso ×${floorDec}: arriba hay ${digitExplanationLabel(origTop, b)} y abajo ${digitExplanationLabel(db, b)}. Pide préstamo y resta.`
+      : `Piso ×${floorDec}: resta ${digitExplanationLabel(origTop, b)} − ${digitExplanationLabel(db, b)}.`;
+    const hint = borrowed
+      ? `Como ${origTop} < ${db}, 1 canica prestada de la izquierda vale +${b} aquí: ahora tienes ${top} unidades para restar ${db}.`
+      : `Arriba alcanza directo (${top} ≥ ${db}): resta sin pedir prestado a la izquierda.`;
     const story = borrowed
       ? `Piso ×${floorDec}: como era menor que ${digitExplanationLabel(db, b)}, pides 1 prestada que vale +${b} canicas (${top} − ${db} = ${resDigit} → pon ${digitExplanationLabel(resDigit, b)}).`
       : `Piso ×${floorDec}: ${digitExplanationLabel(top, b)} − ${digitExplanationLabel(db, b)} = ${digitExplanationLabel(resDigit, b)} sin pedir prestado.`;
@@ -520,6 +276,8 @@ export function planSubtraction(aVal, bVal, base = 10) {
       effectiveTop: top,
       db,
       workingAfter: [...working],
+      prompt,
+      hint,
       story,
       xray,
       abacusAction: { mode: "sub", level: p, amount: db },
@@ -567,7 +325,6 @@ export function planMultiplication(aVal, bVal, base = 10) {
   const partialRows = [];
 
   if (Q === 0n || A === 0n) {
-    // Multiplicación directa por cero: una sola fila de resultado "0"
     steps.push({
       id: `mul-zero`,
       kind: "result-digit",
@@ -576,6 +333,8 @@ export function planMultiplication(aVal, bVal, base = 10) {
       power: 0,
       expectedVal: 0,
       expectedChar: "0",
+      prompt: "Uno de los factores vale cero. ¿Qué queda en el acumulador al multiplicar por cero?",
+      hint: "Multiplicar cualquier cantidad por cero deja cero unidades.",
       story: `Cualquier número multiplicado por cero deja el acumulador vacío: escribe ${digitExplanationLabel(0, b)}.`,
       xray: `${xrayBaseStr(aStr, b)} × ${xrayBaseStr(qStr, b)} = ${xrayBaseStr("0", b)}.`,
       abacusAction: null,
@@ -627,6 +386,8 @@ export function planMultiplication(aVal, bVal, base = 10) {
         power: k,
         expectedVal: 0,
         expectedChar: "0",
+        prompt: `La cifra multiplicadora en ${b}^${k} vale cero. ¿Qué cifra se anota en esta fila desplazada?`,
+        hint: "Multiplicar toda la fila de arriba por cero deja cero en esa posición.",
         story: `La cifra multiplicadora en ${b}^${k} vale cero: escribe ${digitExplanationLabel(0, b)} en la columna desplazada ${k} lugar(es).`,
         xray: `${xrayBaseStr("0", b)} × ${xrayBaseStr(aStr, b)} = ${xrayBaseStr("0", b)}.`,
         abacusAction: null,
@@ -643,6 +404,12 @@ export function planMultiplication(aVal, bVal, base = 10) {
       const nextCarry = Math.floor(raw / b);
       const col = width - 1 - k - i;
       const aCol = width - 1 - i;
+
+      const prompt = `Multiplica ${digitExplanationLabel(qDigit, b)} × ${digitExplanationLabel(da, b)}${carry ? ` y suma ${carry} que llevas` : ""}. ¿Qué cifra anotas aquí?`;
+      const hint =
+        nextCarry > 0
+          ? `El producto total es ${raw} unidades: agrúpalas de ${b} en ${b} (sobran unidades para la rueda y el resto se lleva).`
+          : `El producto vale ${raw} unidades y cabe completo en una sola rueda (< ${b}).`;
 
       steps.push({
         id: `mul-p${k}-i${i}`,
@@ -661,6 +428,8 @@ export function planMultiplication(aVal, bVal, base = 10) {
         carryOut: nextCarry,
         expectedVal: dOut,
         expectedChar: valToChar(dOut),
+        prompt,
+        hint,
         story:
           nextCarry > 0
             ? `${digitExplanationLabel(qDigit, b)} × ${digitExplanationLabel(da, b)}${carry ? ` + ${carry}` : ""} = ${raw}₁₀ → son ${nextCarry}×${b} + ${dOut}: pon ${digitExplanationLabel(dOut, b)} y llevas ${digitExplanationLabel(nextCarry, b)}.`
@@ -689,6 +458,8 @@ export function planMultiplication(aVal, bVal, base = 10) {
         power: aStr.length + k,
         expectedVal: carry,
         expectedChar: valToChar(carry),
+        prompt: "Terminaste la fila: baja el acarreo pendiente al frente del producto parcial.",
+        hint: `La insignia «llevas» marca cuántas unidades quedaron pendientes al frente de la fila.`,
         story: `Baja el acarreo ${digitExplanationLabel(carry, b)} al frente de este producto parcial.`,
         xray: `Acarreo final del producto parcial = ${xrayBaseStr(valToChar(carry), b)}.`,
         abacusAction: null,
@@ -696,13 +467,11 @@ export function planMultiplication(aVal, bVal, base = 10) {
     }
   }
 
-  // Si hay 2 o más cifras en el multiplicador, sumar los productos parciales en Base B
   if (multiRow) {
     const finalRowIdx = 3 + qStr.length + 1;
     const prodPadded = prodStr.padStart(width, " ");
     let sumCarry = 0;
 
-    // Construimos matriz de dígitos de productos parciales alineados
     const alignedPartials = partialRows.map((pr) => {
       const shifted =
         pr.qDigit === 0
@@ -727,12 +496,22 @@ export function planMultiplication(aVal, bVal, base = 10) {
 
       const addendsDisp =
         b === 6 ? addends.map((c) => tokensToDisplayString(c, "hex6")) : addends;
+      const floorDec = (BigInt(b) ** BigInt(p)).toString(10);
+      const isLeadOnly = addends.length === 0 && sumCarry > 0;
+
+      const prompt = isLeadOnly
+        ? `Baja el acarreo de la suma al piso ×${floorDec}.`
+        : `Suma el piso ×${floorDec} (${addendsDisp.join(" + ")}${sumCarry ? ` + ${sumCarry} que llevas` : ""}).`;
+      const hint =
+        nextCarry > 0
+          ? `La suma da ${colSum} unidades: agrupa de ${b} en ${b} (el residuo queda en la columna y llevas el cociente).`
+          : `La suma vale ${colSum} unidades (< ${b}), así que no genera acarreo.`;
 
       steps.push({
         id: `mul-final-${p}`,
         kind: "result-digit",
         isPartialSum: true,
-        isLeadCarry: addends.length === 0 && sumCarry > 0,
+        isLeadCarry: isLeadOnly,
         addendChars: [...addends],
         carryIn: sumCarry,
         carryOut: nextCarry,
@@ -742,10 +521,12 @@ export function planMultiplication(aVal, bVal, base = 10) {
         rawDecimal: colSum,
         expectedVal: charToVal(expectedCh),
         expectedChar: expectedCh,
+        prompt,
+        hint,
         story:
           nextCarry > 0
-            ? `Suma piso ×${(BigInt(b) ** BigInt(p)).toString(10)} (${addendsDisp.join(" + ")}${sumCarry ? ` + ${sumCarry}` : ""} = ${colSum}₁₀): pon ${digitExplanationLabel(dOut, b)} y llevas ${digitExplanationLabel(nextCarry, b)}.`
-            : `Suma piso ×${(BigInt(b) ** BigInt(p)).toString(10)} (${addendsDisp.join(" + ")}${sumCarry ? ` + ${sumCarry}` : ""} = ${colSum}₁₀): pon ${digitExplanationLabel(dOut, b)}.`,
+            ? `Suma piso ×${floorDec} (${addendsDisp.join(" + ")}${sumCarry ? ` + ${sumCarry}` : ""} = ${colSum}₁₀): pon ${digitExplanationLabel(dOut, b)} y llevas ${digitExplanationLabel(nextCarry, b)}.`
+            : `Suma piso ×${floorDec} (${addendsDisp.join(" + ")}${sumCarry ? ` + ${sumCarry}` : ""} = ${colSum}₁₀): pon ${digitExplanationLabel(dOut, b)}.`,
         xray: `Suma parcial en Base ${b}: ${colSum}₁₀ = ${nextCarry}×${b} + ${dOut} → ${xrayBaseStr(valToChar(dOut), b)}.`,
         abacusAction: null,
       });
@@ -771,347 +552,6 @@ export function planMultiplication(aVal, bVal, base = 10) {
       aRow: aPadded.split(""),
       bRow: qPadded.split(""),
     },
-    steps,
-  };
-}
-
-/**
- * Genera el Radar de Múltiplos (1·d .. (B-1)·d) en Base B para apoyar la división en casita.
- */
-export function buildMultiplesRadar(divisorVal, base = 10) {
-  const b = assertSupportedBase(base);
-  const d = normalizeBigInt(divisorVal);
-  const list = [];
-  for (let k = 1; k < b; k++) {
-    const prod = d * BigInt(k);
-    list.push({
-      factor: k,
-      factorChar: valToChar(k),
-      productBig: prod,
-      productBaseStr: formatInBase(prod, b),
-      productDecStr: prod.toString(10),
-    });
-  }
-  return list;
-}
-
-/**
- * Planifica una División en Casita (divisor ⟌ dividendo) en Base B.
- * Soporta ambos modos:
- *   - mode = 'written' (Con resta escrita; por defecto en Octal y Hexadecimal)
- *   - mode = 'direct'  (Saltando pasos, estilo learning-arithmetics; toggle en vivo)
- */
-export function planDivision(dividendVal, divisorVal, base = 10, options = {}) {
-  const b = assertSupportedBase(base);
-  const D = normalizeBigInt(dividendVal);
-  const d = normalizeBigInt(divisorVal);
-  const mode = options.mode === "direct" ? "direct" : "written";
-
-  if (d === 0n) {
-    return {
-      op: "div",
-      symbol: "÷",
-      base: b,
-      error: "DIV_BY_ZERO",
-      dividendBig: D,
-      divisorBig: 0n,
-      steps: [],
-    };
-  }
-
-  const quotientBig = D / d;
-  const remainderBig = D % d;
-  const dividendStr = formatInBase(D, b);
-  const divisorStr = formatInBase(d, b);
-  const quotientStr = formatInBase(quotientBig, b);
-  const remainderStr = formatInBase(remainderBig, b);
-  const radar = buildMultiplesRadar(d, b);
-
-  const bigB = BigInt(b);
-  const nCols = dividendStr.length;
-  const steps = [];
-  const visualRows = []; // Filas debajo del dividendo para renderizar el cuaderno
-
-  // Caso especial: dividendo menor que el divisor (ej. 5 ÷ 8 -> cociente 0, resto 5)
-  if (D < d) {
-    const qCol = nCols - 1;
-    const divLbl = strExplanationLabel(dividendStr, b);
-    const dvrLbl = strExplanationLabel(divisorStr, b);
-    steps.push({
-      id: "div-q-0",
-      kind: "quotient-digit",
-      row: 0,
-      col: qCol,
-      expectedVal: 0,
-      expectedChar: "0",
-      partialBig: D,
-      partialStr: dividendStr,
-      story: `Como ${divLbl} es menor que ${dvrLbl}, cabe 0 veces: escribe ${digitExplanationLabel(0, b)} en el cociente.`,
-      xray: `${D.toString(10)}₁₀ < ${d.toString(10)}₁₀ → cociente ${xrayBaseStr("0", b)}, sobran ${xrayBaseStr(dividendStr, b)}.`,
-      abacusAction: null,
-    });
-
-    const remChars = dividendStr.split("");
-    visualRows.push({ type: "remainder-final", workRow: 0, endCol: qCol, chars: remChars });
-    for (let i = 0; i < remChars.length; i++) {
-      const c = qCol - (remChars.length - 1) + i;
-      steps.push({
-        id: `div-rem-lt-${i}`,
-        kind: "remainder-digit",
-        isFinalRemainder: true,
-        workRow: 0,
-        col: c,
-        expectedVal: charToVal(remChars[i]),
-        expectedChar: remChars[i],
-        story: `El resto final es ${divLbl}.`,
-        xray: `Comprobación: ${divisorStr} × 0 + ${dividendStr} = ${dividendStr}.`,
-        abacusAction: null,
-      });
-    }
-
-    return {
-      op: "div",
-      symbol: "÷",
-      base: b,
-      mode,
-      dividendBig: D,
-      divisorBig: d,
-      quotientBig,
-      remainderBig,
-      dividendStr,
-      divisorStr,
-      quotientStr,
-      remainderStr,
-      hlEndCol: nCols - 1,
-      nCols,
-      radar,
-      visualRows,
-      steps,
-    };
-  }
-
-  // Agrupamiento inicial sin cero a la izquierda (igual que learning-arithmetics)
-  let pos = 0;
-  let partial = BigInt(charToVal(dividendStr[0]));
-  while (partial < d && pos + 1 < nCols) {
-    pos += 1;
-    partial = partial * bigB + BigInt(charToVal(dividendStr[pos]));
-  }
-  const hlEndCol = pos;
-
-  let workRowCounter = 0;
-  let pendingDirectRow = null;
-
-  while (pos < nCols) {
-    const qDigit = Number(partial / d);
-    const qChar = valToChar(qDigit);
-    const prod = BigInt(qDigit) * d;
-    const rem = partial - prod;
-    const partialStr = formatInBase(partial, b);
-    const prodStr = formatInBase(prod, b);
-    const remStr = formatInBase(rem, b);
-    const isLastCol = pos === nCols - 1;
-    const shiftPower = nCols - 1 - pos;
-
-    const dDisp = strExplanationLabel(divisorStr, b);
-    const partDisp = strExplanationLabel(partialStr, b);
-    const prodDisp = strExplanationLabel(prodStr, b);
-    const remDisp = strExplanationLabel(remStr, b);
-
-    // 1. Cifra del cociente arriba de `pos`
-    const qStepId = `div-q-${pos}`;
-    steps.push({
-      id: qStepId,
-      kind: "quotient-digit",
-      row: 0,
-      col: pos,
-      expectedVal: qDigit,
-      expectedChar: qChar,
-      partialBig: partial,
-      partialStr,
-      divisorBig: d,
-      story:
-        qDigit === 0
-          ? `Como ${partDisp} es menor que ${dDisp}, pon ${digitExplanationLabel(0, b)} arriba en el cociente.`
-          : `¿Cuántas veces cabe ${dDisp} en ${partDisp}? Cabe ${digitExplanationLabel(qDigit, b)} (${digitExplanationLabel(qDigit, b)} × ${dDisp} da ${prodDisp}).`,
-      xray: `${partial.toString(10)}₁₀ ÷ ${d.toString(10)}₁₀ → cabe ${qDigit} (${xrayBaseStr(qChar, b)} × ${xrayBaseStr(divisorStr, b)} = ${xrayBaseStr(prodStr, b)}), sobran ${xrayBaseStr(remStr, b)}.`,
-      abacusAction:
-        qDigit > 0 ? { mode: "div-step", shiftK: shiftPower, qDigit } : null,
-    });
-
-    if (mode === "written") {
-      // Si qDigit === 0 tras haber bajado una cifra, no escribimos "- 0" ni una fila huérfana:
-      // si quedan columnas bajamos la siguiente cifra tras `qStepId`; si es la última, cerramos el resto final.
-      if (qDigit === 0 && visualRows.length > 0) {
-        const prevRow = visualRows[visualRows.length - 1];
-        if (!isLastCol) {
-          const nextDigitChar = dividendStr[pos + 1];
-          prevRow.bringDownCols.push({
-            col: pos + 1,
-            char: nextDigitChar,
-            afterStepId: qStepId,
-          });
-          partial = rem * bigB + BigInt(charToVal(nextDigitChar));
-          pos += 1;
-          continue;
-        } else {
-          prevRow.type = "remainder-final";
-          prevRow.finalBroughtCol = pos;
-          pos += 1;
-          continue;
-        }
-      }
-
-      // Fila del múltiplo restado (- qDigit * d)
-      if (qDigit > 0) {
-        const prodRowIdx = workRowCounter++;
-        const prodWidth = Math.max(prodStr.length, 1);
-        const prodPadded = prodStr.padStart(prodWidth, "0");
-        visualRows.push({
-          type: "subtrahend",
-          workRow: prodRowIdx,
-          endCol: pos,
-          chars: prodPadded.split(""),
-        });
-
-        for (let i = 0; i < prodPadded.length; i++) {
-          const c = pos - (prodPadded.length - 1) + i;
-          steps.push({
-            id: `div-prod-${pos}-${i}`,
-            kind: "subtrahend-digit",
-            workRow: prodRowIdx,
-            col: c,
-            expectedVal: charToVal(prodPadded[i]),
-            expectedChar: prodPadded[i],
-            story: `Escribe el producto ${digitExplanationLabel(qDigit, b)} × ${dDisp} → ${prodDisp} debajo para restarlo.`,
-            xray: `${qDigit} × ${d.toString(10)} = ${prod.toString(10)}₁₀ = ${xrayBaseStr(prodStr, b)}.`,
-            abacusAction: null,
-          });
-        }
-      }
-
-      // Fila del resto parcial + bajada automática de la siguiente cifra (si existe)
-      const remRowIdx = workRowCounter++;
-      const remChars = remStr.split("");
-      const lastRemStepId = `div-rem-${pos}-${remChars.length - 1}`;
-      const bringDownCols = [];
-      if (!isLastCol) {
-        bringDownCols.push({
-          col: pos + 1,
-          char: dividendStr[pos + 1],
-          afterStepId: lastRemStepId,
-        });
-      }
-      visualRows.push({
-        type: isLastCol ? "remainder-final" : "remainder-partial",
-        workRow: remRowIdx,
-        endCol: pos,
-        chars: remChars,
-        bringDownCols,
-      });
-
-      for (let i = 0; i < remChars.length; i++) {
-        const c = pos - (remChars.length - 1) + i;
-        steps.push({
-          id: `div-rem-${pos}-${i}`,
-          kind: "remainder-digit",
-          isFinalRemainder: isLastCol,
-          workRow: remRowIdx,
-          col: c,
-          expectedVal: charToVal(remChars[i]),
-          expectedChar: remChars[i],
-          story: isLastCol
-            ? `Resta ${partDisp} − ${prodDisp} = ${remDisp}. ¡Ese es el resto final!`
-            : `Resta ${partDisp} − ${prodDisp} = ${remDisp}; al terminar baja la siguiente cifra a su derecha.`,
-          xray: `${partial.toString(10)}₁₀ − ${prod.toString(10)}₁₀ = ${rem.toString(10)}₁₀ (${xrayBaseStr(remStr, b)}).`,
-          abacusAction: null,
-        });
-      }
-    } else {
-      // MODO DIRECTO («Saltando Pasos», fiel a learning-arithmetics)
-      if (qDigit === 0 && pendingDirectRow !== null) {
-        if (!isLastCol) {
-          // Cero al cociente en la misma línea: baja la siguiente cifra tras escribir el 0 en el cociente
-          pendingDirectRow.bringDownCols.push({
-            col: pos + 1,
-            char: dividendStr[pos + 1],
-            afterStepId: qStepId,
-          });
-          partial = rem * bigB + BigInt(charToVal(dividendStr[pos + 1]));
-          pos += 1;
-          continue;
-        } else {
-          // Cero final al cociente: el resto final ya está bajado en la última fila activa
-          pendingDirectRow.type = "remainder-final";
-          pendingDirectRow.finalBroughtCol = pos;
-          pos += 1;
-          continue;
-        }
-      }
-
-      const remRowIdx = workRowCounter++;
-      const remChars = remStr.split("");
-      const lastDirectRemId = `div-direct-rem-${pos}-${remChars.length - 1}`;
-      const bringDownCols = [];
-      if (!isLastCol) {
-        bringDownCols.push({
-          col: pos + 1,
-          char: dividendStr[pos + 1],
-          afterStepId: lastDirectRemId,
-        });
-      }
-      const rowObj = {
-        type: isLastCol ? "remainder-final" : "remainder-partial",
-        workRow: remRowIdx,
-        endCol: pos,
-        chars: remChars,
-        bringDownCols,
-      };
-      visualRows.push(rowObj);
-      pendingDirectRow = rowObj;
-
-      for (let i = 0; i < remChars.length; i++) {
-        const c = pos - (remChars.length - 1) + i;
-        steps.push({
-          id: `div-direct-rem-${pos}-${i}`,
-          kind: "remainder-digit",
-          isFinalRemainder: isLastCol,
-          workRow: remRowIdx,
-          col: c,
-          expectedVal: charToVal(remChars[i]),
-          expectedChar: remChars[i],
-          story: isLastCol
-            ? `Resta mental: de ${digitExplanationLabel(qDigit, b)} × ${dDisp} (${prodDisp}) hasta ${partDisp} faltan ${remDisp} (resto final).`
-            : `Resta mental: ${partDisp} − ${prodDisp} = ${remDisp}; pon la sobra y baja la siguiente cifra.`,
-          xray: `Mental: ${xrayBaseStr(partialStr, b)} − ${xrayBaseStr(prodStr, b)} = ${xrayBaseStr(remStr, b)}.`,
-          abacusAction: null,
-        });
-      }
-    }
-
-    if (!isLastCol) {
-      partial = rem * bigB + BigInt(charToVal(dividendStr[pos + 1]));
-    }
-    pos += 1;
-  }
-
-  return {
-    op: "div",
-    symbol: "÷",
-    base: b,
-    mode,
-    dividendBig: D,
-    divisorBig: d,
-    quotientBig,
-    remainderBig,
-    dividendStr,
-    divisorStr,
-    quotientStr,
-    remainderStr,
-    hlEndCol,
-    nCols,
-    radar,
-    visualRows,
     steps,
   };
 }

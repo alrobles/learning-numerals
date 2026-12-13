@@ -18,7 +18,7 @@
     "abacus"
   ],
   "scripts": {
-    "test": "node tests/check.js",
+    "test": "node tests/check.js && node tests/check-labs.js",
     "serve": "python3 scripts/serve.py 8090"
   },
   "repository": {

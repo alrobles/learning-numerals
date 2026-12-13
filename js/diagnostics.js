@@ -92,7 +92,7 @@ export function diagnoseWrongStep(step, typedChar, sysOrBase) {
 
     return {
       title: "Revisa el equilibrio de este piso",
-      message: step.story,
+      message: step.hint || step.prompt || step.story,
     };
   }
 
@@ -160,6 +160,6 @@ export function diagnoseWrongStep(step, typedChar, sysOrBase) {
 
   return {
     title: "Revisa esta celda",
-    message: step.story,
+    message: step.hint || step.prompt || step.story,
   };
 }

@@ -7,12 +7,28 @@
 
 const STORAGE_MUTE_KEY = "learning_numerals_muted";
 
+function safeReadMute() {
+  if (typeof localStorage === "undefined") return false;
+  try {
+    return localStorage.getItem(STORAGE_MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function safeWriteMute(muted) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_MUTE_KEY, muted ? "1" : "0");
+  } catch {
+    // Silenciar si el perfil restringe almacenamiento local
+  }
+}
+
 class ProceduralSound {
   constructor() {
     this.ctx = null;
-    this.muted =
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem(STORAGE_MUTE_KEY) === "1";
+    this.muted = safeReadMute();
   }
 
   _ensureCtx() {
@@ -28,9 +44,7 @@ class ProceduralSound {
 
   toggleMute() {
     this.muted = !this.muted;
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(STORAGE_MUTE_KEY, this.muted ? "1" : "0");
-    }
+    safeWriteMute(this.muted);
     return this.muted;
   }
 

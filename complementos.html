@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es" data-base="2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odómetro de Complementos (4 y 8 Bits) · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:16px;margin-bottom:20px;">
+      <div>
+        <h1>Odómetro de Complementos: Restar Sumando</h1>
+        <p style="margin-bottom:0;">
+          Una computadora no tiene ruedas «hacia atrás». Descubre en 3 actos cómo invertir las ruedas (<code>NOT</code>), sumar <code>+1</code> y dejar caer el desborde en <code>CF</code> convierte una resta en una suma exacta.
+        </p>
+      </div>
+
+      <div class="base-bar" id="odoModeBar">
+        <button type="button" class="base-pill" data-b="2" data-w="4" aria-pressed="true"><span class="dot"></span>4 Bits (0–15)</button>
+        <button type="button" class="base-pill" data-b="2" data-w="8" aria-pressed="false"><span class="dot"></span>8 Bits (0–255)</button>
+        <button type="button" class="base-pill" data-b="10" data-w="2" aria-pressed="false"><span class="dot"></span>Decimal 2 Ruedas (00–99)</button>
+      </div>
+    </div>
+
+    <section class="workbench">
+      <div class="chamber">
+        <h2 class="chamber-title">La Máquina de 3 Actos</h2>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-group">
+            <label for="odoInpA" id="odoLblA">Minuendo A (0–15)</label>
+            <input id="odoInpA" class="num-input" style="width:110px;" value="9" />
+          </div>
+          <div class="field-group">
+            <label for="odoInpM" id="odoLblM">Sustraendo M (0–15)</label>
+            <input id="odoInpM" class="num-input" style="width:110px;" value="5" />
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn-ghost odo-preset" data-b="2" data-w="4" data-a="9" data-m="5">9 − 5 (4 bits)</button>
+            <button type="button" class="btn-ghost odo-preset" data-b="2" data-w="4" data-a="12" data-m="12">12 − 12 (ZF=1)</button>
+            <button type="button" class="btn-ghost odo-preset" data-b="2" data-w="4" data-a="3" data-m="5">3 − 5 (negativo C2)</button>
+            <button type="button" class="btn-ghost odo-preset" data-b="2" data-w="8" data-a="200" data-m="75">200 − 75 (8 bits)</button>
+            <button type="button" class="btn-ghost odo-preset" data-b="10" data-w="2" data-a="42" data-m="17">42 − 17 (Dec 2)</button>
+          </div>
+        </div>
+
+        <!-- Interruptores de bits / ruedas de M -->
+        <div class="recess" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span style="font-size:0.86rem;font-weight:700;color:var(--ink-silver);" id="mBitsLabel">Ruedas de M en vivo:</span>
+            <span class="mono" style="font-size:0.86rem;color:var(--active-accent);" id="mBitsSummary"></span>
+          </div>
+          <div class="bit-row" id="bitTilesMount"></div>
+        </div>
+
+        <!-- Los 3 actos interactivos -->
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <button type="button" class="btn-primary" id="btnAct1">Acto 1 · Voltear ruedas (B−1)</button>
+          <button type="button" class="btn-ghost" id="btnAct2" disabled>Acto 2 · Soltar +1 canica</button>
+          <button type="button" class="btn-ghost" id="btnAct3" disabled>Acto 3 · Sumar A + (~M+1)</button>
+          <button type="button" class="btn-ghost" id="btnResetOdo">Reiniciar</button>
+        </div>
+
+        <div class="recess" id="odoSummaryPanel" style="margin-bottom:14px;"></div>
+        <div class="story-box" id="odoStory" aria-live="polite"></div>
+      </div>
+
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 class="chamber-title" style="margin:0;">Odómetro Físico en Vivo</h2>
+          <span class="mono" id="odoBadge" style="font-size:0.84rem;color:var(--base-2);">4 ruedas finitas</span>
+        </div>
+        <div class="svg-well" id="odoAbacusMount"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar, setStoryBox } from "./js/shell-ui.js";
+    import { formatInBase } from "./js/radix-core.js";
+    import { buildComplementPlan } from "./js/complement-engine.js";
+    import { GravityAbacusView } from "./js/gravity-abacus-svg.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("complementos.html");
+
+    let cfg = { base: 2, width: 4, a: 9n, m: 5n, act: 0 };
+    const odoInpA = document.getElementById("odoInpA");
+    const odoInpM = document.getElementById("odoInpM");
+    const odoLblA = document.getElementById("odoLblA");
+    const odoLblM = document.getElementById("odoLblM");
+    const btnAct1 = document.getElementById("btnAct1");
+    const btnAct2 = document.getElementById("btnAct2");
+    const btnAct3 = document.getElementById("btnAct3");
+    const odoStory = document.getElementById("odoStory");
+    const odoSummaryPanel = document.getElementById("odoSummaryPanel");
+    const bitTilesMount = document.getElementById("bitTilesMount");
+
+    let abacus = new GravityAbacusView(document.getElementById("odoAbacusMount"), {
+      base: "2",
+      wheelCount: 4,
+      fixedWheelCount: true,
+      onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+    });
+
+    function mountOdometerAbacus() {
+      const mount = document.getElementById("odoAbacusMount");
+      abacus = new GravityAbacusView(mount, {
+        base: String(cfg.base),
+        wheelCount: cfg.width,
+        fixedWheelCount: true,
+        onSound: (kind, digit, base) => sound.playAbacusEvent(kind, digit, base),
+      });
+    }
+
+    function renderAll() {
+      const maxVal = cfg.base ** cfg.width - 1;
+      document.documentElement.setAttribute("data-base", String(cfg.base));
+      odoLblA.textContent = `Minuendo A (0–${maxVal})`;
+      odoLblM.textContent = `Sustraendo M (0–${maxVal})`;
+      document.getElementById("odoBadge").textContent = `${cfg.width} ruedas · módulo ${maxVal + 1}`;
+
+      const plan = buildComplementPlan(cfg.a, cfg.m, { base: cfg.base, width: cfg.width });
+
+      btnAct1.disabled = cfg.act !== 0;
+      btnAct2.disabled = cfg.act !== 1;
+      btnAct3.disabled = cfg.act !== 2;
+
+      const curMVal = abacus.engine.getRegisterBigInt("M");
+      const curMStr = formatInBase(curMVal, cfg.base, cfg.width);
+      document.getElementById("mBitsSummary").textContent = `${curMStr}${cfg.base === 2 ? "₂" : "₁₀"} = ${curMVal}₁₀`;
+
+      bitTilesMount.innerHTML = curMStr
+        .split("")
+        .map((ch, idx) => {
+          const p = cfg.width - 1 - idx;
+          const w = BigInt(cfg.base) ** BigInt(p);
+          return `<button type="button" class="bit-tile" data-level="${p}" data-on="${ch !== "0" ? "1" : "0"}"><span>${ch}</span><small>×${w}</small></button>`;
+        })
+        .join("");
+
+      bitTilesMount.querySelectorAll(".bit-tile").forEach((tile) => {
+        tile.addEventListener("click", () => {
+          const lv = Number(tile.dataset.level);
+          abacus.engine.dropSingleAddMarble("M", lv);
+          abacus.render();
+          if (cfg.act === 0) {
+            cfg.m = abacus.engine.getRegisterBigInt("M");
+            odoInpM.value = cfg.m.toString(10);
+          }
+          sound.playKeyOk(abacus.engine.M[lv], cfg.base);
+          renderAll();
+        });
+      });
+
+      const curA = abacus.engine.getRegisterBigInt("A");
+      const curAStr = formatInBase(curA, cfg.base, cfg.width);
+      odoSummaryPanel.innerHTML = `
+        <div class="mono" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;font-size:0.88rem;">
+          <div><span style="color:var(--ink-muted);">A inicial:</span> <strong>${plan.aStr}</strong> (${plan.aBig}₁₀)</div>
+          <div><span style="color:var(--ink-muted);">M original:</span> <strong>${plan.mStr}</strong> (${plan.mBig}₁₀)</div>
+          <div><span style="color:var(--ink-muted);">~M (B−1):</span> <strong>${plan.onesComplementStr}</strong> (${plan.onesComplementBig}₁₀)</div>
+          <div><span style="color:var(--ink-muted);">~M + 1:</span> <strong>${plan.radixComplementStr}</strong> (${plan.radixComplementBig}₁₀)</div>
+          <div><span style="color:var(--ink-muted);">Acumulador A:</span> <strong style="color:var(--active-accent);">${curAStr}</strong> (${curA}₁₀)</div>
+          <div><span style="color:var(--ink-muted);">Sensor CF:</span> <strong style="color:${abacus.engine.CF ? "var(--emerald)" : "var(--ink-silver)"};">${abacus.engine.CF}</strong></div>
+        </div>
+      `;
+    }
+
+    function resetOdometer() {
+      cfg.act = 0;
+      mountOdometerAbacus();
+      abacus.setValues({ A: cfg.a, M: cfg.m, Q: 0n });
+      setStoryBox(
+        odoStory,
+        "Listo para restar sumando",
+        `Pulsa «Acto 1» para voltear todas las ruedas de M (${cfg.m}₁₀) a su complemento a ${cfg.base - 1}.`,
+        "normal"
+      );
+      renderAll();
+    }
+
+    btnAct1.addEventListener("click", () => {
+      cfg.act = 1;
+      abacus.engine.invertAllWheels("M");
+      abacus.render();
+      sound.playFlipSweep();
+      const invVal = abacus.engine.getRegisterBigInt("M");
+      setStoryBox(
+        odoStory,
+        `Acto 1 completado · Complemento a ${cfg.base - 1}`,
+        `Cada rueda de M giró al lado opuesto (${invVal}₁₀). Falta +1 para que la suma de M y su opuesto dé la vuelta completa del odómetro.`,
+        "normal"
+      );
+      renderAll();
+    });
+
+    btnAct2.addEventListener("click", async () => {
+      cfg.act = 2;
+      const res = abacus.engine.dropSingleAddMarble("M", 0);
+      await abacus.animateEvents(res.events);
+      const compVal = abacus.engine.getRegisterBigInt("M");
+      setStoryBox(
+        odoStory,
+        `Acto 2 completado · Complemento a ${cfg.base}`,
+        `M ahora vale ${compVal}₁₀: exactamente lo necesario para completar ${cfg.base ** cfg.width} cuando se suma con ${cfg.m}₁₀.`,
+        "normal"
+      );
+      renderAll();
+    });
+
+    btnAct3.addEventListener("click", async () => {
+      cfg.act = 3;
+      const plan = buildComplementPlan(cfg.a, cfg.m, { base: cfg.base, width: cfg.width });
+      const evs = abacus.engine.applyShiftedM("add", 0, 1);
+      await abacus.animateEvents(evs);
+      sound.playSolvedChord();
+
+      if (plan.isExactNonNegative) {
+        setStoryBox(
+          odoStory,
+          `¡Resta exacta sin pedir prestado! ${cfg.a} − ${cfg.m} = ${plan.odometerResultBig}`,
+          `La canica extra salió por abajo hacia CF = 1 (descartando ${plan.modBig}₁₀) y en A quedó ${plan.odometerResultStr} (${plan.odometerResultBig}₁₀).`,
+          "verified"
+        );
+      } else {
+        setStoryBox(
+          odoStory,
+          `Resultado negativo en Complemento a 2: ${plan.decodedSignedBig}₁₀`,
+          `No hubo desborde (CF = 0) porque ${cfg.a} < ${cfg.m}: en ${cfg.width} bits con signo, ${plan.odometerResultStr}₂ representa ${plan.decodedSignedBig}₁₀.`,
+          "verified"
+        );
+      }
+      renderAll();
+    });
+
+    document.getElementById("btnResetOdo").addEventListener("click", resetOdometer);
+
+    document.querySelectorAll("#odoModeBar .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        cfg.base = Number(pill.dataset.b);
+        cfg.width = Number(pill.dataset.w);
+        const maxVal = BigInt(cfg.base ** cfg.width - 1);
+        if (cfg.a > maxVal) cfg.a = maxVal;
+        if (cfg.m > maxVal) cfg.m = maxVal;
+        odoInpA.value = cfg.a.toString(10);
+        odoInpM.value = cfg.m.toString(10);
+        document.querySelectorAll("#odoModeBar .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        resetOdometer();
+      });
+    });
+
+    document.querySelectorAll(".odo-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cfg.base = Number(btn.dataset.b);
+        cfg.width = Number(btn.dataset.w);
+        cfg.a = BigInt(btn.dataset.a);
+        cfg.m = BigInt(btn.dataset.m);
+        odoInpA.value = cfg.a.toString(10);
+        odoInpM.value = cfg.m.toString(10);
+        document.querySelectorAll("#odoModeBar .base-pill").forEach((p) => {
+          const match = Number(p.dataset.b) === cfg.base && Number(p.dataset.w) === cfg.width;
+          p.setAttribute("aria-pressed", String(match));
+        });
+        resetOdometer();
+      });
+    });
+
+    function handleOdoInput() {
+      const maxVal = BigInt(cfg.base ** cfg.width - 1);
+      const aClean = odoInpA.value.replace(/\D/g, "");
+      const mClean = odoInpM.value.replace(/\D/g, "");
+      if (!aClean || !mClean) return;
+      cfg.a = BigInt(aClean) > maxVal ? maxVal : BigInt(aClean);
+      cfg.m = BigInt(mClean) > maxVal ? maxVal : BigInt(mClean);
+      resetOdometer();
+    }
+
+    odoInpA.addEventListener("input", handleOdoInput);
+    odoInpM.addEventListener("input", handleOdoInput);
+
+    resetOdometer();
+  </script>
+</body>
+</html>
