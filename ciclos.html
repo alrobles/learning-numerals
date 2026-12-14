@@ -14,7 +14,7 @@
       <div>
         <h1>Ciclos Reales de 7: Música (Do–Si) y Semana (ES / EN)</h1>
         <p style="margin-bottom:0;">
-          Tanto las <strong>7 notas naturales (Do a Si)</strong> como los <strong>7 días de la semana</strong> giran en <strong>Base 7</strong> respetando los colores de los bloques (<code>0</code> transparente + <code>1</code> Rojo … <code>6</code> Violeta). ¡Resuelve la cuenta y escucha cómo suena o mira en qué día caes!
+          Al contar notas como enteros, <strong>1 es Do (Rojo)</strong>, 2 Re, 3 Mi, 4 Fa, 5 Sol, 6 La y <strong>el 0 es Si con 7 (<code>10₇</code>, bloque transparente)</strong>, mientras que <strong>8 (<code>11₇</code>) abre la octava <code>Do'</code></strong>. También puedes explorar la rueda de los 7 días de la semana en español e inglés.
         </p>
       </div>
 
@@ -136,10 +136,10 @@
 
     const PRESETS = {
       notes: [
-        { label: "Si + Re → Do' (nueva octava)", op: "add", a: 6n, b: 1n },
-        { label: "Re + Mi → Fa (1 + 2 = 3)", op: "add", a: 1n, b: 2n },
-        { label: "Sol + La → [Re5·Mi4] (4 + 5 = 12₇)", op: "add", a: 4n, b: 5n },
-        { label: "Sol × Mi → [Re5·Re4] (4 × 2 = 11₇)", op: "mul", a: 4n, b: 2n },
+        { label: "La (6) + Do (1) → Si (7 = 10₇)", op: "add", a: 6n, b: 1n },
+        { label: "Si (7 = 10₇) + Do (1) → Do' (8 = 11₇)", op: "add", a: 7n, b: 1n },
+        { label: "Do (1) + Re (2) → Mi (3)", op: "add", a: 1n, b: 2n },
+        { label: "Fa (4) × Re (2) → Do' (8 = 11₇)", op: "mul", a: 4n, b: 2n },
       ],
       days: [
         { label: "Martes/Tue (2) + 4 días → Sábado/Sat (6)", op: "add", a: 2n, b: 4n },
@@ -170,10 +170,11 @@
     });
 
     function renderReferenceStrip() {
-      const items = ["0", "1", "2", "3", "4", "5", "6"].map((t) => ({ tok: t, ...HEP7_GLYPHS[t] }));
+      const order = state.mode === "notes" ? ["1", "2", "3", "4", "5", "6", "0"] : ["0", "1", "2", "3", "4", "5", "6"];
+      const items = order.map((t) => ({ tok: t, ...HEP7_GLYPHS[t] }));
       const title =
         state.mode === "notes"
-          ? "Escala Natural en Base 7 (haz clic en cualquier nota para oírla):"
+          ? "Escala contando enteros (1 = Do en Rojo … 6 = La · 0 = Si con 7 = 10₇):"
           : state.mode === "days_es"
           ? "Semana en Español (Dom = 0 … Sáb = 6 · cada 7 días suma +1 semana):"
           : "Week in English (Sun = 0 … Sat = 6 · every 7 days carries +1 week):";
@@ -184,7 +185,9 @@
           .map((it) => {
             const desc =
               state.mode === "notes"
-                ? `<strong>${it.note}</strong> = ${it.val}`
+                ? it.val === 0
+                  ? `<strong>${it.note}</strong> = 0 (7 → 10₇)`
+                  : `<strong>${it.note}</strong> = ${it.val}`
                 : state.mode === "days_es"
                 ? `<strong>${it.dayEs}</strong> (${it.dayEsFull} · ${it.dayEs1}) = ${it.val}`
                 : `<strong>${it.dayEn}</strong> (${it.dayEnFull}) = ${it.val}`;
@@ -228,18 +231,23 @@
     }
 
     function renderXylophone(plan) {
-      instrumentTitle.textContent = "Xilófono de 8 Barras (Do4 → Si4 + Octava Do5 = 10₇)";
+      instrumentTitle.textContent = "Xilófono: Do (1 · Rojo) → Si (0 con 7 = 10₇) + Do' (8 = 11₇)";
       btnPlayScale.hidden = false;
 
+      const resBig = plan.op === "div" ? plan.quotientBig : plan.resultBig;
+      const nInt = Number(resBig);
+      const rem = ((nInt % 7) + 7) % 7;
+      const octNum = 4 + Math.floor((nInt - 1) / 7);
+
       const bars = [
-        { tok: "0", oct: 0, label: "Do", sub: "0₇", h: 132 },
-        { tok: "1", oct: 0, label: "Re", sub: "1₇", h: 124 },
-        { tok: "2", oct: 0, label: "Mi", sub: "2₇", h: 116 },
-        { tok: "3", oct: 0, label: "Fa", sub: "3₇", h: 108 },
-        { tok: "4", oct: 0, label: "Sol", sub: "4₇", h: 100 },
-        { tok: "5", oct: 0, label: "La", sub: "5₇", h: 92 },
-        { tok: "6", oct: 0, label: "Si", sub: "6₇", h: 84 },
-        { tok: "0", oct: 1, label: "Do'", sub: "10₇ (7)", h: 76, isOctave: true },
+        { tok: "1", oct: 0, label: "Do", sub: "1₇", h: 132 },
+        { tok: "2", oct: 0, label: "Re", sub: "2₇", h: 124 },
+        { tok: "3", oct: 0, label: "Mi", sub: "3₇", h: 116 },
+        { tok: "4", oct: 0, label: "Fa", sub: "4₇", h: 108 },
+        { tok: "5", oct: 0, label: "Sol", sub: "5₇", h: 100 },
+        { tok: "6", oct: 0, label: "La", sub: "6₇", h: 92 },
+        { tok: "0", oct: 0, label: "Si", sub: "0 · 10₇ (7)", h: 84 },
+        { tok: "1", oct: 1, label: "Do'", sub: "11₇ (8)", h: 76, isOctave: true },
       ];
 
       instrumentMount.innerHTML = `
@@ -247,20 +255,22 @@
           ${bars
             .map((b) => {
               const g = HEP7_GLYPHS[b.tok];
+              const isLanding = nInt === 8 ? Boolean(b.isOctave) : !b.isOctave && Number(b.tok) === rem;
               const bg = b.isOctave
                 ? "linear-gradient(180deg, #ef4444 0%, rgba(15,23,42,0.55) 100%)"
                 : b.tok === "0"
                 ? "rgba(15, 23, 42, 0.35)"
                 : g.fill;
-              const border = b.isOctave ? "#fca5a5" : b.tok === "0" ? "#cbd5e1" : g.stroke;
+              const border = isLanding ? "var(--marble-gold)" : b.isOctave ? "#fca5a5" : b.tok === "0" ? "#cbd5e1" : g.stroke;
               const ink = b.isOctave || b.tok === "0" || b.tok === "1" || b.tok === "6" ? "#ffffff" : "#090d12";
+              const ring = isLanding ? "box-shadow:0 0 0 2px var(--marble-gold);" : "";
               return `
                 <button type="button" class="xylo-bar" data-xtok="${b.tok}" data-xoct="${b.oct}"
                   style="height:${b.h}px;border-radius:10px;border:1.8px ${
                 b.tok === "0" && !b.isOctave ? "dashed" : "solid"
-              } ${border};background:${bg};color:${ink};cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 2px;font-family:var(--font-mono);font-weight:800;">
+              } ${border};${ring}background:${bg};color:${ink};cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 2px;font-family:var(--font-mono);font-weight:800;">
                   <span style="font-size:0.9rem;">${b.label}</span>
-                  <span style="font-size:0.68rem;opacity:0.85;">${b.sub}</span>
+                  <span style="font-size:0.66rem;opacity:0.9;">${b.sub}</span>
                 </button>
               `;
             })
@@ -274,21 +284,20 @@
         });
       });
 
-      const resBig = plan.op === "div" ? plan.quotientBig : plan.resultBig;
       const res7 = formatInBase(resBig, 7);
-      const octNotes = res7
-        .split("")
-        .map((ch, i) => {
-          const oct = 4 + (res7.length - 1 - i);
-          return `<strong>${HEP7_GLYPHS[ch].note}${oct}</strong>`;
-        })
-        .join(" → ");
+      const landingNote = HEP7_GLYPHS[String(rem)].note;
+      const siDetail =
+        rem === 0 && nInt > 0
+          ? ` — termina en <strong>0</strong> (múltiplo de 7), así que suena en <strong>Si</strong>`
+          : nInt === 8
+          ? ` — octava <strong>Do'</strong> (1 vuelta de 7 + 1 = <code>11₇</code>)`
+          : "";
       summaryCard.innerHTML = `
         <div style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-bottom:4px;">
-          Lectura musical por octavas (cada piso ×7 sube +1 octava):
+          Lectura musical contando enteros (1 = Do … 7 = 10₇ = Si, 8 = 11₇ = Do'):
         </div>
         <div style="font-size:0.88rem;color:var(--ink-silver);">
-          Resultado: ${tokensToInlineHTML(res7, "hep7", 18, "notes")} = ${octNotes} (${resBig}₁₀).
+          Resultado: ${tokensToInlineHTML(res7, "hep7", 18, "notes")} (<code>${res7}₇</code> = ${resBig}₁₀) → nota <strong>${landingNote}${octNum}</strong>${siDetail}.
         </div>
       `;
     }
@@ -485,10 +494,11 @@
       sound.playHep7EquationMelody(notebook.plan);
     });
     btnPlayScale.addEventListener("click", () => {
-      for (let i = 0; i < 7; i++) {
-        sound.playNaturalNote(i, 0, 0.24, i * 165);
-      }
-      sound.playNaturalNote(0, 1, 0.38, 7 * 165);
+      const scaleOrder = [1, 2, 3, 4, 5, 6, 0];
+      scaleOrder.forEach((tok, idx) => {
+        sound.playNaturalNote(tok, 0, 0.24, idx * 165);
+      });
+      sound.playNaturalNote(1, 1, 0.38, 7 * 165);
     });
 
     const btnXray = document.getElementById("btnXray");

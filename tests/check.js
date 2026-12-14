@@ -60,6 +60,7 @@ import {
 } from "../js/arithmetic-steps.js";
 import { diagnoseOutOfBaseKey, diagnoseWrongStep } from "../js/diagnostics.js";
 import { EXPEDITION_LEVELS } from "../js/progress.js";
+import { HEP7_NATURAL_HZ } from "../js/sound.js";
 
 let passed = 0;
 function ok(name, fn) {
@@ -161,18 +162,20 @@ ok("Base 6 Hexal Alfabética (A=0 … F=5) y puente exacto +10 hacia Hexadecimal
 
 ok("Base 7 Arcoíris (hep7: bloques puros en cuaderno + modos Música Do–Si y Semana ES/EN para ciclos.html)", () => {
   const expectedRainbow = [
-    ["0", "N", "q", "Do", "Do", "Su"],
-    ["1", "R", "w", "Re", "Lu", "Mo"],
-    ["2", "J", "e", "Mi", "Ma", "Tu"],
-    ["3", "A", "r", "Fa", "Mi", "We"],
-    ["4", "V", "t", "Sol", "Ju", "Th"],
-    ["5", "Z", "y", "La", "Vi", "Fr"],
-    ["6", "L", "u", "Si", "Sá", "Sa"],
+    ["0", "N", "q", "Si", 493.88, "Do", "Su"],
+    ["1", "R", "w", "Do", 261.63, "Lu", "Mo"],
+    ["2", "J", "e", "Re", 293.66, "Ma", "Tu"],
+    ["3", "A", "r", "Mi", 329.63, "Mi", "We"],
+    ["4", "V", "t", "Fa", 349.23, "Ju", "Th"],
+    ["5", "Z", "y", "Sol", 392.0, "Vi", "Fr"],
+    ["6", "L", "u", "La", 440.0, "Sá", "Sa"],
   ];
-  for (const [tok, code, keyRow, note, dayEs, dayEn] of expectedRainbow) {
+  for (const [tok, code, keyRow, note, hz, dayEs, dayEn] of expectedRainbow) {
     const g = HEP7_GLYPHS[tok];
     assert.equal(g.code, code);
     assert.equal(g.note, note);
+    assert.equal(g.hz, hz);
+    assert.equal(HEP7_NATURAL_HZ[Number(tok)], hz);
     assert.equal(g.dayEs, dayEs);
     assert.equal(g.dayEn, dayEn);
     assert.deepEqual(mapKeyboardEventToToken({ key: keyRow }, "hep7"), { token: tok, valid: true });
@@ -208,7 +211,7 @@ ok("Base 7 Arcoíris (hep7: bloques puros en cuaderno + modos Música Do–Si y 
   const add7 = planSystemOperation("add", 6n, 1n, "hep7");
   assert.equal(add7.resultStr, "10");
   assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "color"), "[Rojo·Transparente]");
-  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "notes"), "[♪Re·♪Do]");
+  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "notes"), "[♪Do·♪Si]");
   assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "days_es"), "[Lunes·Domingo]");
   assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "days_en"), "[Monday·Sunday]");
 });

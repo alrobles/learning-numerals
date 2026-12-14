@@ -6,7 +6,8 @@
  */
 
 const STORAGE_MUTE_KEY = "learning_numerals_muted";
-export const HEP7_NATURAL_HZ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
+// Mapeo musical contando enteros: 1=Do4 (261.63), 2=Re4, 3=Mi4, 4=Fa4, 5=Sol4, 6=La4 y 0=Si4 (493.88, con 7 = 10₇)
+export const HEP7_NATURAL_HZ = [493.88, 261.63, 293.66, 329.63, 349.23, 392.0, 440.0];
 
 function safeReadMute() {
   if (typeof localStorage === "undefined") return false;
@@ -104,25 +105,30 @@ class ProceduralSound {
     }
   }
 
+  playHep7IntegerDegree(valBig, delayMs = 0, durationSec = 0.28) {
+    const n = Number(valBig ?? 0);
+    const d = ((n % 7) + 7) % 7;
+    const octShift = Math.max(-1, Math.min(2, Math.floor((n - 1) / 7)));
+    this.playNaturalNote(d, octShift, durationSec, delayMs);
+    return delayMs + Math.round(durationSec * 1000);
+  }
+
   playHep7TokenString(tokenStr, startDelayMs = 0, noteGapMs = 190, durationSec = 0.25) {
     const clean = String(tokenStr ?? "").replace(/[^0-6]/g, "");
     if (!clean.length) return startDelayMs;
-    const len = clean.length;
-    for (let i = 0; i < len; i++) {
-      this.playNaturalNote(Number(clean[i]), Math.min(2, len - 1 - i), durationSec, startDelayMs + i * noteGapMs);
-    }
-    return startDelayMs + len * noteGapMs;
+    const n = clean.split("").reduce((acc, ch) => acc * 7 + Number(ch), 0);
+    this.playHep7IntegerDegree(n, startDelayMs, durationSec);
+    return startDelayMs + noteGapMs;
   }
 
   playHep7EquationMelody(plan) {
     if (!plan) return;
-    const aStr = plan.op === "div" ? plan.dividendStr : plan.aStr;
-    const bStr = plan.op === "div" ? plan.divisorStr : plan.bStr;
-    const rStr = plan.op === "div" ? plan.quotientStr : plan.resultStr;
-    let t = 0;
-    t = this.playHep7TokenString(aStr, t, 180, 0.23) + 140;
-    t = this.playHep7TokenString(bStr, t, 180, 0.23) + 185;
-    this.playHep7TokenString(rStr, t, 220, 0.36);
+    const aVal = plan.op === "div" ? plan.dividendBig : plan.aBig;
+    const bVal = plan.op === "div" ? plan.divisorBig : plan.bBig;
+    const rVal = plan.op === "div" ? plan.quotientBig : plan.resultBig;
+    this.playHep7IntegerDegree(aVal, 0, 0.25);
+    this.playHep7IntegerDegree(bVal, 310, 0.25);
+    this.playHep7IntegerDegree(rVal, 650, 0.42);
   }
 
   playAbacusEvent(kind, digit = 0, base = 10) {

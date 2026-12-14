@@ -64,10 +64,21 @@ export function renderSystemKeypad(ctrl) {
 
   if (sysId === "hep7") {
     const skin = ctrl.hep7Skin || "color";
-    for (const tok of ["0", "1", "2", "3", "4", "5", "6"]) {
+    const tokOrder = skin === "notes" ? ["1", "2", "3", "4", "5", "6", "0"] : ["0", "1", "2", "3", "4", "5", "6"];
+    for (const tok of tokOrder) {
       const g = HEP7_GLYPHS[tok];
       const title =
-        skin === "notes" ? g.note : skin === "days_es" ? g.dayEsFull : skin === "days_en" ? g.dayEnFull : tok === "0" ? "Transparente" : g.text;
+        skin === "notes"
+          ? tok === "0"
+            ? `${g.note} (0/7)`
+            : `${g.note} (${tok})`
+          : skin === "days_es"
+          ? g.dayEsFull
+          : skin === "days_en"
+          ? g.dayEnFull
+          : tok === "0"
+          ? "Transparente"
+          : g.text;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `rainbow-pad-tile${ctrl.hep7DialToken === tok ? " dial-selected" : ""}`;
