@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es" data-base="hep7">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ciclos de 7 · Escala Musical (Do–Si) y Días de la Semana · Bases y Gravedad</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261214b" />
+</head>
+<body>
+  <div id="topbarHost"></div>
+
+  <main class="page-shell">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:14px;margin-bottom:18px;">
+      <div>
+        <h1>Ciclos Reales de 7: Música (Do–Si) y Semana (ES / EN)</h1>
+        <p style="margin-bottom:0;">
+          Tanto las <strong>7 notas naturales (Do a Si)</strong> como los <strong>7 días de la semana</strong> giran en <strong>Base 7</strong> respetando los colores de los bloques (<code>0</code> transparente + <code>1</code> Rojo … <code>6</code> Violeta). ¡Resuelve la cuenta y escucha cómo suena o mira en qué día caes!
+        </p>
+      </div>
+
+      <div class="base-bar" id="cycleModeBar" role="group" aria-label="Modo de ciclo en Base 7">
+        <button type="button" class="base-pill" data-mode="notes" aria-pressed="true">
+          <span class="dot" style="background:conic-gradient(#ef4444,#eab308,#22c55e,#0ea5e9,#9333ea,#ef4444);"></span>
+          ♪ Notas Musicales (Do–Si)
+        </button>
+        <button type="button" class="base-pill" data-mode="days_es" aria-pressed="false">
+          <span class="dot" style="background:#22c55e;"></span>
+          Días Semana · Español (Do–Sá)
+        </button>
+        <button type="button" class="base-pill" data-mode="days_en" aria-pressed="false">
+          <span class="dot" style="background:#0ea5e9;"></span>
+          Days of Week · English (Su–Sa)
+        </button>
+      </div>
+    </div>
+
+    <!-- Regleta interactiva dedicada a este taller -->
+    <div class="hep7-strip" id="cycleReferenceStrip" role="region" aria-label="Equivalencias del ciclo de 7"></div>
+
+    <section class="workbench">
+      <!-- Columna Izquierda: Cuaderno Musical / Semanal en Base 7 -->
+      <div class="chamber">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="opSelector">
+            <button type="button" class="btn-ghost" data-op="add" aria-pressed="true">Suma (+)</button>
+            <button type="button" class="btn-ghost" data-op="sub" aria-pressed="false">Resta (−)</button>
+            <button type="button" class="btn-ghost" data-op="mul" aria-pressed="false">Multiplicación (×)</button>
+            <button type="button" class="btn-ghost" data-op="div" aria-pressed="false">Casita (÷)</button>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnPlayEquation" style="padding:8px 14px;min-height:40px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Oír melodía de la cuenta
+          </button>
+        </div>
+
+        <!-- Experimentos rápidos contextuales (Música vs Calendario) -->
+        <div style="margin-bottom:12px;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--ink-silver);margin-bottom:6px;" id="presetsHeading">
+            Ejemplos listos para escuchar y resolver:
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="cyclePresetsHost"></div>
+        </div>
+
+        <!-- Barra de operandos en Decimal (días / pasos) o Base 7 -->
+        <div class="recess" style="margin-bottom:14px;padding:10px 14px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:space-between;">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+              <div class="field-group">
+                <label for="inpDecA" id="lblDecA">Primero (pasos ₁₀)</label>
+                <input id="inpDecA" class="num-input" style="width:92px;min-height:40px;" value="6" autocomplete="off" />
+              </div>
+              <div class="field-group">
+                <label for="inpDecB" id="lblDecB">Segundo (pasos ₁₀)</label>
+                <input id="inpDecB" class="num-input" style="width:92px;min-height:40px;" value="1" autocomplete="off" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn-ghost" id="btnNewRandom" style="padding:8px 12px;min-height:40px;">Azar</button>
+              <button type="button" class="btn-ghost" id="btnStepAuto" style="padding:8px 12px;min-height:40px;">1 paso</button>
+              <button type="button" class="btn-ghost" id="btnXray" aria-pressed="false" style="padding:8px 12px;min-height:40px;">Rayos-X ₁₀</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notebook-stage" id="cycleNotebookStage"></div>
+        <div class="xray-band" id="cycleXrayBox" hidden></div>
+        <div class="story-box" id="cycleStory" style="margin-top:14px;" aria-live="polite"></div>
+        <div class="keypad" id="cycleKeypad"></div>
+      </div>
+
+      <!-- Columna Derecha: Xilófono de 8 Barras o Reloj de 7 Días + Matriz 7x7 -->
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div class="chamber">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <h2 class="chamber-title" style="margin:0;" id="instrumentTitle">Xilófono en Escala Natural de Do Mayor</h2>
+            <button type="button" class="btn-ghost" id="btnPlayScale" style="padding:6px 12px;min-height:36px;font-size:0.84rem;">
+              ♪ Tocar Do → Do'
+            </button>
+          </div>
+
+          <div id="instrumentMount"></div>
+          <div class="recess" id="cycleSummaryCard" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="chamber">
+          <h2 class="chamber-title" id="cycleMatrixTitle" style="margin-bottom:10px;">Mosaico 7 × 7</h2>
+          <canvas class="vis-canvas" id="cycleMatrixCanvas"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { mountTopbar } from "./js/shell-ui.js";
+    import { formatInBase } from "./js/radix-core.js";
+    import { HEP7_GLYPHS, renderGlyphSVG, tokensToInlineHTML } from "./js/numeral-systems.js";
+    import { planSystemOperation } from "./js/arithmetic-steps.js";
+    import { NotebookGridController } from "./js/notebook-grid-ui.js";
+    import { drawBaseTableCanvas, drawMultiplesRadar } from "./js/base-visualizers.js";
+    import { sound } from "./js/sound.js";
+
+    mountTopbar("ciclos.html");
+
+    const stripEl = document.getElementById("cycleReferenceStrip");
+    const presetsHost = document.getElementById("cyclePresetsHost");
+    const instrumentTitle = document.getElementById("instrumentTitle");
+    const instrumentMount = document.getElementById("instrumentMount");
+    const summaryCard = document.getElementById("cycleSummaryCard");
+    const btnPlayScale = document.getElementById("btnPlayScale");
+    const matrixCanvas = document.getElementById("cycleMatrixCanvas");
+    const matrixTitle = document.getElementById("cycleMatrixTitle");
+    const inpDecA = document.getElementById("inpDecA");
+    const inpDecB = document.getElementById("inpDecB");
+
+    const PRESETS = {
+      notes: [
+        { label: "Si + Re → Do' (nueva octava)", op: "add", a: 6n, b: 1n },
+        { label: "Re + Mi → Fa (1 + 2 = 3)", op: "add", a: 1n, b: 2n },
+        { label: "Sol + La → [Re5·Mi4] (4 + 5 = 12₇)", op: "add", a: 4n, b: 5n },
+        { label: "Sol × Mi → [Re5·Re4] (4 × 2 = 11₇)", op: "mul", a: 4n, b: 2n },
+      ],
+      days: [
+        { label: "Martes/Tue (2) + 4 días → Sábado/Sat (6)", op: "add", a: 2n, b: 4n },
+        { label: "Viernes/Fri (5) + 4 días → 1 sem + Martes/Tue", op: "add", a: 5n, b: 4n },
+        { label: "Miércoles/Wed (3) + 14 días → +2 sem, mismo día", op: "add", a: 3n, b: 14n },
+        { label: "23 días ÷ 5 → repartir calendario", op: "div", a: 23n, b: 5n },
+      ],
+    };
+
+    const state = {
+      mode: "notes", // 'notes' | 'days_es' | 'days_en'
+      op: "add",
+      xray: false,
+      aBig: 6n, // Si / Sábado / Saturday
+      bBig: 1n, // Re / +1 día
+    };
+
+    const notebook = new NotebookGridController({
+      stageEl: document.getElementById("cycleNotebookStage"),
+      keypadEl: document.getElementById("cycleKeypad"),
+      storyEl: document.getElementById("cycleStory"),
+      xrayEl: document.getElementById("cycleXrayBox"),
+      hep7Skin: state.mode,
+      musicalAudio: true,
+      onStateChange: (nbState) => {
+        refreshRightColumn(nbState);
+      },
+    });
+
+    function renderReferenceStrip() {
+      const items = ["0", "1", "2", "3", "4", "5", "6"].map((t) => ({ tok: t, ...HEP7_GLYPHS[t] }));
+      const title =
+        state.mode === "notes"
+          ? "Escala Natural en Base 7 (haz clic en cualquier nota para oírla):"
+          : state.mode === "days_es"
+          ? "Semana en Español (Dom = 0 … Sáb = 6 · cada 7 días suma +1 semana):"
+          : "Week in English (Sun = 0 … Sat = 6 · every 7 days carries +1 week):";
+
+      stripEl.innerHTML = `
+        <span style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-right:4px;">${title}</span>
+        ${items
+          .map((it) => {
+            const desc =
+              state.mode === "notes"
+                ? `<strong>${it.note}</strong> = ${it.val}`
+                : state.mode === "days_es"
+                ? `<strong>${it.dayEs}</strong> (${it.dayEsFull} · ${it.dayEs1}) = ${it.val}`
+                : `<strong>${it.dayEn}</strong> (${it.dayEnFull}) = ${it.val}`;
+            return `
+              <button type="button" class="hex-chip" data-note-tok="${it.tok}" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+                <span style="display:inline-flex;">${renderGlyphSVG("hep7", it.tok, 21, state.mode)}</span>
+                <span>${desc} <small style="color:var(--ink-muted);">[${it.qwerty}]</small></span>
+              </button>
+            `;
+          })
+          .join("")}
+      `;
+
+      stripEl.querySelectorAll("[data-note-tok]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sound.playNaturalNote(Number(btn.dataset.noteTok), 0, 0.3);
+        });
+      });
+    }
+
+    function renderPresets() {
+      const list = state.mode === "notes" ? PRESETS.notes : PRESETS.days;
+      presetsHost.innerHTML = list
+        .map(
+          (p, i) =>
+            `<button type="button" class="btn-ghost cyc-preset" data-idx="${i}" style="padding:6px 11px;min-height:36px;font-size:0.83rem;">${p.label}</button>`
+        )
+        .join("");
+      presetsHost.querySelectorAll(".cyc-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = list[Number(btn.dataset.idx)];
+          state.op = item.op;
+          state.aBig = item.a;
+          state.bBig = item.b;
+          document.querySelectorAll("#opSelector button").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.op === state.op));
+          });
+          reloadPlan();
+        });
+      });
+    }
+
+    function renderXylophone(plan) {
+      instrumentTitle.textContent = "Xilófono de 8 Barras (Do4 → Si4 + Octava Do5 = 10₇)";
+      btnPlayScale.hidden = false;
+
+      const bars = [
+        { tok: "0", oct: 0, label: "Do", sub: "0₇", h: 132 },
+        { tok: "1", oct: 0, label: "Re", sub: "1₇", h: 124 },
+        { tok: "2", oct: 0, label: "Mi", sub: "2₇", h: 116 },
+        { tok: "3", oct: 0, label: "Fa", sub: "3₇", h: 108 },
+        { tok: "4", oct: 0, label: "Sol", sub: "4₇", h: 100 },
+        { tok: "5", oct: 0, label: "La", sub: "5₇", h: 92 },
+        { tok: "6", oct: 0, label: "Si", sub: "6₇", h: 84 },
+        { tok: "0", oct: 1, label: "Do'", sub: "10₇ (7)", h: 76, isOctave: true },
+      ];
+
+      instrumentMount.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;align-items:end;height:146px;padding:8px 4px;">
+          ${bars
+            .map((b) => {
+              const g = HEP7_GLYPHS[b.tok];
+              const bg = b.isOctave
+                ? "linear-gradient(180deg, #ef4444 0%, rgba(15,23,42,0.55) 100%)"
+                : b.tok === "0"
+                ? "rgba(15, 23, 42, 0.35)"
+                : g.fill;
+              const border = b.isOctave ? "#fca5a5" : b.tok === "0" ? "#cbd5e1" : g.stroke;
+              const ink = b.isOctave || b.tok === "0" || b.tok === "1" || b.tok === "6" ? "#ffffff" : "#090d12";
+              return `
+                <button type="button" class="xylo-bar" data-xtok="${b.tok}" data-xoct="${b.oct}"
+                  style="height:${b.h}px;border-radius:10px;border:1.8px ${
+                b.tok === "0" && !b.isOctave ? "dashed" : "solid"
+              } ${border};background:${bg};color:${ink};cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 2px;font-family:var(--font-mono);font-weight:800;">
+                  <span style="font-size:0.9rem;">${b.label}</span>
+                  <span style="font-size:0.68rem;opacity:0.85;">${b.sub}</span>
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+
+      instrumentMount.querySelectorAll(".xylo-bar").forEach((bar) => {
+        bar.addEventListener("click", () => {
+          sound.playNaturalNote(Number(bar.dataset.xtok), Number(bar.dataset.xoct), 0.32);
+        });
+      });
+
+      const resBig = plan.op === "div" ? plan.quotientBig : plan.resultBig;
+      const res7 = formatInBase(resBig, 7);
+      const octNotes = res7
+        .split("")
+        .map((ch, i) => {
+          const oct = 4 + (res7.length - 1 - i);
+          return `<strong>${HEP7_GLYPHS[ch].note}${oct}</strong>`;
+        })
+        .join(" → ");
+      summaryCard.innerHTML = `
+        <div style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-bottom:4px;">
+          Lectura musical por octavas (cada piso ×7 sube +1 octava):
+        </div>
+        <div style="font-size:0.88rem;color:var(--ink-silver);">
+          Resultado: ${tokensToInlineHTML(res7, "hep7", 18, "notes")} = ${octNotes} (${resBig}₁₀).
+        </div>
+      `;
+    }
+
+    function renderWeekWheel(plan) {
+      const isEn = state.mode === "days_en";
+      instrumentTitle.textContent = isEn
+        ? "7-Day Rainbow Week Wheel (EN / ES)"
+        : "Rueda Semanal Bilingüe de 7 Días (ES / EN)";
+      btnPlayScale.hidden = true;
+
+      const resBig = plan.op === "div" ? plan.quotientBig : plan.resultBig;
+      const weeks = resBig / 7n;
+      const landingDay = Number(resBig % 7n);
+      const startDay = Number(state.aBig % 7n);
+
+      const cx = 155;
+      const cy = 116;
+      const rRing = 82;
+      let nodesSvg = "";
+      for (let d = 0; d < 7; d++) {
+        const ang = ((d / 7) * 360 - 90) * (Math.PI / 180);
+        const x = cx + Math.cos(ang) * rRing;
+        const y = cy + Math.sin(ang) * rRing;
+        const g = HEP7_GLYPHS[String(d)];
+        const isLanding = d === landingDay;
+        const isStart = d === startDay;
+        const lbl = isEn ? g.dayEn : g.dayEs;
+        const fill = d === 0 ? "rgba(15,23,42,0.55)" : g.fill;
+        const stroke = isLanding ? "#facc15" : d === 0 ? "#cbd5e1" : g.stroke;
+        const ink = d === 0 || d === 1 || d === 6 ? "#ffffff" : "#090d12";
+
+        nodesSvg += `
+          <g class="week-node" data-day="${d}" style="cursor:pointer;">
+            ${
+              isLanding
+                ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="26" fill="none" stroke="#facc15" stroke-width="2.4" stroke-dasharray="4 3"/>`
+                : ""
+            }
+            <rect x="${(x - 19).toFixed(1)}" y="${(y - 19).toFixed(1)}" width="38" height="38" rx="9"
+              fill="${fill}" stroke="${stroke}" stroke-width="${isLanding || isStart ? 2.4 : 1.4}"/>
+            <text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" fill="${ink}"
+              font-family="'JetBrains Mono', monospace" font-weight="800" font-size="13">${lbl}</text>
+          </g>
+        `;
+      }
+
+      const landG = HEP7_GLYPHS[String(landingDay)];
+      instrumentMount.innerHTML = `
+        <div class="svg-well" style="padding:6px;">
+          <svg viewBox="0 0 310 232" role="img" aria-label="Rueda de los 7 días de la semana">
+            <circle cx="${cx}" cy="${cy}" r="${rRing}" fill="none" stroke="rgba(242,239,230,0.14)" stroke-width="2" stroke-dasharray="4 4"/>
+            <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="#f2efe6" font-family="'Manrope', sans-serif" font-weight="700" font-size="12">
+              ${weeks > 0n ? `+${weeks} ${isEn ? "week(s)" : "semana(s)"}` : isEn ? "Same week" : "Misma semana"}
+            </text>
+            <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#facc15" font-family="'JetBrains Mono', monospace" font-weight="800" font-size="13">
+              → ${isEn ? `${landG.dayEnFull} (${landG.dayEsFull})` : `${landG.dayEsFull} (${landG.dayEnFull})`}
+            </text>
+            ${nodesSvg}
+          </svg>
+        </div>
+      `;
+
+      instrumentMount.querySelectorAll(".week-node").forEach((n) => {
+        n.addEventListener("click", () => {
+          sound.playNaturalNote(Number(n.getAttribute("data-day")), 0, 0.26);
+        });
+      });
+
+      const res7 = formatInBase(resBig, 7);
+      summaryCard.innerHTML = isEn
+        ? `
+          <div style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-bottom:4px;">
+            Calendar reading in Base 7 (${landG.dayEnFull} · ${landG.dayEsFull}):
+          </div>
+          <div style="font-size:0.88rem;color:var(--ink-silver);">
+            ${tokensToInlineHTML(res7, "hep7", 18, "days_en")} = <strong>${weeks}</strong> full week(s) (×7 floor) and lands on <strong>${landG.dayEnFull} / ${landG.dayEsFull}</strong> (${landingDay}).
+          </div>
+        `
+        : `
+          <div style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-bottom:4px;">
+            Lectura de calendario en Base 7 (${landG.dayEsFull} · ${landG.dayEnFull}):
+          </div>
+          <div style="font-size:0.88rem;color:var(--ink-silver);">
+            ${tokensToInlineHTML(res7, "hep7", 18, "days_es")} = giran <strong>${weeks}</strong> semana(s) completa(s) (piso ×7) y caes en <strong>${landG.dayEsFull} / ${landG.dayEnFull}</strong> (${landingDay}).
+          </div>
+        `;
+    }
+
+    function refreshRightColumn(nbState) {
+      if (!nbState || !nbState.plan) return;
+      const plan = nbState.plan;
+      if (state.mode === "notes") {
+        renderXylophone(plan);
+      } else {
+        renderWeekWheel(plan);
+      }
+
+      if (state.op === "div" && plan.divisorBig > 0n) {
+        matrixTitle.textContent = "Escalera de Múltiplos (Base 7)";
+        const curPartial =
+          nbState.currentStep && nbState.currentStep.partialBig !== undefined
+            ? nbState.currentStep.partialBig
+            : null;
+        drawMultiplesRadar(matrixCanvas, plan.divisorBig, curPartial, "hep7", nbState.xrayVisible, state.mode);
+      } else {
+        const tOp = state.op === "mul" ? "mul" : "add";
+        matrixTitle.textContent =
+          state.mode === "notes"
+            ? `Tabla Musical 7 × 7 (${tOp === "mul" ? "×" : "+"})`
+            : state.mode === "days_es"
+            ? `Tabla Semanal 7 × 7 ES (${tOp === "mul" ? "×" : "+"})`
+            : `7 × 7 Week Table EN (${tOp === "mul" ? "×" : "+"})`;
+        drawBaseTableCanvas(matrixCanvas, "hep7", tOp, -1, -1, state.mode);
+      }
+    }
+
+    function reloadPlan({ skipInputs = false } = {}) {
+      renderReferenceStrip();
+      renderPresets();
+      notebook.setHep7Mode({ skin: state.mode, musicalAudio: true });
+
+      if (state.op === "sub" && state.aBig < state.bBig) {
+        const tmp = state.aBig;
+        state.aBig = state.bBig;
+        state.bBig = tmp;
+      }
+      if (state.op === "div" && state.bBig <= 0n) state.bBig = 1n;
+
+      if (!skipInputs) {
+        inpDecA.value = state.aBig.toString(10);
+        inpDecB.value = state.bBig.toString(10);
+      }
+
+      const plan = planSystemOperation(state.op, state.aBig, state.bBig, "hep7", {
+        mode: "written",
+        skin: state.mode,
+      });
+      notebook.loadPlan(plan, { xrayVisible: state.xray });
+    }
+
+    document.querySelectorAll("#cycleModeBar .base-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        state.mode = pill.dataset.mode;
+        document.querySelectorAll("#cycleModeBar .base-pill").forEach((p) => {
+          p.setAttribute("aria-pressed", String(p === pill));
+        });
+        reloadPlan();
+      });
+    });
+
+    document.querySelectorAll("#opSelector button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.op = btn.dataset.op;
+        document.querySelectorAll("#opSelector button").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        reloadPlan();
+      });
+    });
+
+    function onOperandChange() {
+      const cleanA = inpDecA.value.replace(/\D/g, "");
+      const cleanB = inpDecB.value.replace(/\D/g, "");
+      if (!cleanA || !cleanB) return;
+      state.aBig = BigInt(cleanA);
+      state.bBig = BigInt(cleanB);
+      reloadPlan({ skipInputs: true });
+    }
+    inpDecA.addEventListener("input", onOperandChange);
+    inpDecB.addEventListener("input", onOperandChange);
+
+    document.getElementById("btnNewRandom").addEventListener("click", () => {
+      const rand = (min, max) => BigInt(Math.floor(Math.random() * (max - min + 1)) + min);
+      if (state.op === "add") {
+        state.aBig = rand(1, 13);
+        state.bBig = rand(1, 13);
+      } else if (state.op === "sub") {
+        state.aBig = rand(7, 27);
+        state.bBig = rand(1, Number(state.aBig) - 1);
+      } else if (state.op === "mul") {
+        state.aBig = rand(2, 12);
+        state.bBig = rand(2, 6);
+      } else {
+        const d = rand(2, 6);
+        state.bBig = d;
+        state.aBig = d * rand(2, 8) + rand(0, Number(d) - 1);
+      }
+      reloadPlan();
+    });
+
+    document.getElementById("btnStepAuto").addEventListener("click", () => notebook.autoSolveCurrentStep());
+    document.getElementById("btnPlayEquation").addEventListener("click", () => {
+      sound.playHep7EquationMelody(notebook.plan);
+    });
+    btnPlayScale.addEventListener("click", () => {
+      for (let i = 0; i < 7; i++) {
+        sound.playNaturalNote(i, 0, 0.24, i * 165);
+      }
+      sound.playNaturalNote(0, 1, 0.38, 7 * 165);
+    });
+
+    const btnXray = document.getElementById("btnXray");
+    btnXray.addEventListener("click", () => {
+      state.xray = !state.xray;
+      btnXray.setAttribute("aria-pressed", String(state.xray));
+      notebook.setXray(state.xray);
+    });
+
+    window.addEventListener("numerals:theme", () => {
+      refreshRightColumn(notebook.getCurrentState());
+    });
+
+    reloadPlan();
+  </script>
+</body>
+</html>

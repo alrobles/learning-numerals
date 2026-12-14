@@ -15,7 +15,9 @@ import {
 } from "./radix-core.js";
 import {
   GEO4_GLYPHS,
+  HEP7_GLYPHS,
   HEX6_GLYPHS,
+  getHep7TokenTitle,
   getSystemSpec,
   resolveSystemId,
   tokensToDisplayString,
@@ -43,8 +45,11 @@ export {
   syncAbacusToPlanProgress,
 };
 
+let _planHep7Skin = "color";
+
 function digitExplanationLabel(val, base) {
   const ch = valToChar(val);
+  if (base === 7 && HEP7_GLYPHS[ch]) return `${getHep7TokenTitle(ch, _planHep7Skin)} (${val})`;
   if (base === 6 && HEX6_GLYPHS[ch]) return `${HEX6_GLYPHS[ch].text} (${val})`;
   if (base === 16 && val >= 10) return `${ch} (${val})`;
   if (base === 4 && GEO4_GLYPHS[ch]) return `[${GEO4_GLYPHS[ch].text}] (${val}₄)`;
@@ -52,6 +57,7 @@ function digitExplanationLabel(val, base) {
 }
 
 function strExplanationLabel(str, base) {
+  if (base === 7) return `${tokensToDisplayString(str, "hep7", _planHep7Skin)}₇`;
   if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   if (base === 4) {
     const glyphs = String(str)
@@ -64,6 +70,7 @@ function strExplanationLabel(str, base) {
 }
 
 function xrayBaseStr(str, base) {
+  if (base === 7) return `${tokensToDisplayString(str, "hep7", _planHep7Skin)}₇`;
   if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   return `${str}${BASE_META[base].sub}`;
 }
@@ -194,14 +201,14 @@ export function planAddition(aVal, bVal, base = 10) {
 }
 
 /**
- * Planifica una Resta (−) columnar con préstamo gravitacional en Base B (A >= M).
+ * Planifica una Resta (−) columnar por compensación («sumarle +1 al sustraendo») en Base B (A >= M).
  */
 export function planSubtraction(aVal, bVal, base = 10) {
   const b = assertSupportedBase(base);
   const A = normalizeBigInt(aVal);
   const M = normalizeBigInt(bVal);
   if (A < M) {
-    throw new RangeError("En la resta directa de Fase 1 el minuendo debe ser mayor o igual al sustraendo.");
+    throw new RangeError("En sistemas sin signo el minuendo debe ser mayor o igual al sustraendo.");
   }
   const diff = A - M;
 
@@ -212,56 +219,64 @@ export function planSubtraction(aVal, bVal, base = 10) {
   const width = aStrRaw.length;
   const aDigits = aStrRaw.split("").map((ch) => charToVal(ch));
   const bPadded = bStrRaw.padStart(width, " ");
-  const working = [...aDigits];
 
   const steps = [];
-  const borrowMarks = [];
+  const subtrahendCarries = [];
+  let carrySub = 0;
 
   for (let p = 0; p < width; p++) {
     const col = width - 1 - p;
+    const da = aDigits[col];
     const db = bPadded[col] === " " ? 0 : charToVal(bPadded[col]);
-    const origTop = working[col];
-    let top = origTop;
-    let borrowed = false;
-    let donorCol = -1;
+    const subCarryIn = carrySub;
+    const effectiveSub = db + subCarryIn;
+    const borrowed = da < effectiveSub;
+    const effectiveTop = borrowed ? da + b : da;
+    const subCarryOut = borrowed ? 1 : 0;
 
-    if (top < db) {
-      borrowed = true;
-      donorCol = col - 1;
-      while (donorCol >= 0 && working[donorCol] === 0) {
-        working[donorCol] = b - 1;
-        donorCol -= 1;
-      }
-      if (donorCol < 0) {
-        throw new RangeError("Préstamo fuera de rango: minuendo menor que sustraendo.");
-      }
-      working[donorCol] -= 1;
-      top += b;
-      borrowMarks.push({
-        targetCol: col,
-        donorCol,
-        effectiveTop: top,
-        snapshotWorking: [...working],
-      });
+    if (subCarryIn > 0) {
+      subtrahendCarries.push({ col, db, effectiveSub });
     }
 
-    const resDigit = top - db;
+    const resDigit = effectiveTop - effectiveSub;
     const resCh = valToChar(resDigit);
     const floorDec = (BigInt(b) ** BigInt(p)).toString(10);
 
-    const prompt = borrowed
-      ? `Piso ×${floorDec}: arriba hay ${digitExplanationLabel(origTop, b)} y abajo ${digitExplanationLabel(db, b)}. Pide préstamo y resta.`
-      : `Piso ×${floorDec}: resta ${digitExplanationLabel(origTop, b)} − ${digitExplanationLabel(db, b)}.`;
-    const hint = borrowed
-      ? `Como ${origTop} < ${db}, 1 canica prestada de la izquierda vale +${b} aquí: ahora tienes ${top} unidades para restar ${db}.`
-      : `Arriba alcanza directo (${top} ≥ ${db}): resta sin pedir prestado a la izquierda.`;
-    const story = borrowed
-      ? `Piso ×${floorDec}: como era menor que ${digitExplanationLabel(db, b)}, pides 1 prestada que vale +${b} canicas (${top} − ${db} = ${resDigit} → pon ${digitExplanationLabel(resDigit, b)}).`
-      : `Piso ×${floorDec}: ${digitExplanationLabel(top, b)} − ${digitExplanationLabel(db, b)} = ${digitExplanationLabel(resDigit, b)} sin pedir prestado.`;
+    const daLbl = digitExplanationLabel(da, b);
+    const dbLbl = digitExplanationLabel(db, b);
+    const resLbl = digitExplanationLabel(resDigit, b);
+    const plusOneLbl = digitExplanationLabel(1, b);
+    const effSubLbl =
+      effectiveSub < b
+        ? digitExplanationLabel(effectiveSub, b)
+        : `${strExplanationLabel("10", b)} (${b})`;
 
+    const prompt =
+      subCarryIn > 0
+        ? `Piso ×${floorDec}: arriba hay ${daLbl} y abajo ${dbLbl} más +1 al sustraendo. ¿Qué diferencia queda?`
+        : `Piso ×${floorDec}: compara arriba ${daLbl} con el sustraendo ${dbLbl} y calcula la diferencia.`;
+
+    const hint = borrowed
+      ? `Como ${da} < ${effectiveSub}, suma +${b} arriba (${effectiveTop} − ${effectiveSub}) y recuerda sumarle +1 al sustraendo de la columna izquierda.`
+      : subCarryIn > 0
+      ? `Con el +1 que llevabas abajo, el sustraendo vale ${effectiveSub}; arriba (${da}) alcanza directo sin llevar +1 a la izquierda.`
+      : `Arriba alcanza directo (${da} ≥ ${db}): resta sin llevar +1 al siguiente sustraendo.`;
+
+    let story = "";
+    if (subCarryIn === 0 && !borrowed) {
+      story = `Piso ×${floorDec}: ${daLbl} − ${dbLbl} = ${resLbl} directo (no sumas +1 al siguiente sustraendo).`;
+    } else if (subCarryIn === 0 && borrowed) {
+      story = `Piso ×${floorDec}: como ${daLbl} es menor que ${dbLbl}, suma +${b} arriba (${effectiveTop} − ${db} = ${resDigit} → pon ${resLbl}) y súmale +1 (${plusOneLbl}) al sustraendo de la izquierda.`;
+    } else if (subCarryIn > 0 && !borrowed) {
+      story = `Piso ×${floorDec}: súmale +1 al sustraendo (${dbLbl} + ${plusOneLbl} = ${effSubLbl}) y resta ${daLbl} − ${effSubLbl} = ${resLbl}.`;
+    } else {
+      story = `Piso ×${floorDec}: súmale +1 al sustraendo (${dbLbl} + ${plusOneLbl} = ${effSubLbl}); como arriba hay ${daLbl}, suma +${b} arriba (${effectiveTop} − ${effectiveSub} = ${resDigit} → pon ${resLbl}) y súmale +1 al sustraendo izquierdo.`;
+    }
+
+    const xraySubPart = subCarryIn > 0 ? `(${db} + 1 = ${effectiveSub}₁₀)` : `${db}₁₀`;
     const xray = borrowed
-      ? `Préstamo en Base ${b}: +1 del piso izquierdo suma +${b} aquí → ${top}₁₀ − ${db}₁₀ = ${resDigit}₁₀ (${xrayBaseStr(resCh, b)}).`
-      : `${top}₁₀ − ${db}₁₀ = ${resDigit}₁₀ (${xrayBaseStr(resCh, b)}).`;
+      ? `Compensación Base ${b}: (${da} + ${b} = ${effectiveTop}₁₀) − ${xraySubPart} = ${resDigit}₁₀ (${xrayBaseStr(resCh, b)}) y +1 al sustraendo izquierdo.`
+      : `${da}₁₀ − ${xraySubPart} = ${resDigit}₁₀ (${xrayBaseStr(resCh, b)}).`;
 
     steps.push({
       id: `sub-d-${p}`,
@@ -271,17 +286,21 @@ export function planSubtraction(aVal, bVal, base = 10) {
       power: p,
       expectedVal: resDigit,
       expectedChar: resCh,
-      borrowed,
-      donorCol,
-      effectiveTop: top,
+      da,
       db,
-      workingAfter: [...working],
+      subCarryIn,
+      subCarryOut,
+      effectiveSub,
+      borrowed,
+      effectiveTop,
       prompt,
       hint,
       story,
       xray,
       abacusAction: { mode: "sub", level: p, amount: db },
     });
+
+    carrySub = subCarryOut;
   }
 
   return {
@@ -299,7 +318,7 @@ export function planSubtraction(aVal, bVal, base = 10) {
       aRow: aStrRaw.split(""),
       bRow: bPadded.split(""),
     },
-    borrowMarks,
+    subtrahendCarries,
     steps,
   };
 }
@@ -495,7 +514,11 @@ export function planMultiplication(aVal, bVal, base = 10) {
       const expectedCh = prodPadded[col];
 
       const addendsDisp =
-        b === 6 ? addends.map((c) => tokensToDisplayString(c, "hex6")) : addends;
+        b === 6
+          ? addends.map((c) => tokensToDisplayString(c, "hex6"))
+          : b === 7
+          ? addends.map((c) => tokensToDisplayString(c, "hep7", _planHep7Skin))
+          : addends;
       const floorDec = (BigInt(b) ** BigInt(p)).toString(10);
       const isLeadOnly = addends.length === 0 && sumCarry > 0;
 
@@ -570,12 +593,17 @@ export function planSystemOperation(op, aVal, bVal, sysOrBase = "10", options = 
   }
 
   const numBase = getSystemSpec(sysId).radix;
+  _planHep7Skin = options.skin || "color";
   let plan;
-  if (op === "add") plan = planAddition(aVal, bVal, numBase);
-  else if (op === "sub") plan = planSubtraction(aVal, bVal, numBase);
-  else if (op === "mul") plan = planMultiplication(aVal, bVal, numBase);
-  else if (op === "div") plan = planDivision(aVal, bVal, numBase, options);
-  else throw new Error(`Operación desconocida: ${op}`);
+  try {
+    if (op === "add") plan = planAddition(aVal, bVal, numBase);
+    else if (op === "sub") plan = planSubtraction(aVal, bVal, numBase);
+    else if (op === "mul") plan = planMultiplication(aVal, bVal, numBase);
+    else if (op === "div") plan = planDivision(aVal, bVal, numBase, options);
+    else throw new Error(`Operación desconocida: ${op}`);
+  } finally {
+    _planHep7Skin = "color";
+  }
 
   plan.systemId = sysId;
   return plan;

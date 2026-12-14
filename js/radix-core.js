@@ -6,7 +6,7 @@
  */
 
 export const DIGITS = "0123456789ABCDEF";
-export const SUPPORTED_BASES = [2, 4, 6, 8, 10, 16];
+export const SUPPORTED_BASES = [2, 4, 6, 7, 8, 10, 16];
 
 export const BASE_META = {
   2: {
@@ -38,6 +38,16 @@ export const BASE_META = {
     maxDigitChar: "F",
     wheelName: "Rueda hexal de 6 letras (A=0 … F=5)",
     packNoun: "vuelta de 6",
+  },
+  7: {
+    base: 7,
+    name: "Base 7 Heptal (Arcoíris)",
+    short: "HEP7",
+    sub: "₇",
+    prefix: "0r",
+    maxDigitChar: "6",
+    wheelName: "Prisma heptal de 7 luces (Negro=0 + 6 colores)",
+    packNoun: "semana de 7",
   },
   8: {
     base: 8,
@@ -74,7 +84,7 @@ export const BASE_META = {
 export function assertSupportedBase(base) {
   const b = Number(base);
   if (!SUPPORTED_BASES.includes(b)) {
-    throw new Error(`Base no soportada: ${base}. Usa 2, 4, 6, 8, 10 o 16.`);
+    throw new Error(`Base no soportada: ${base}. Usa 2, 4, 6, 7, 8, 10 o 16.`);
   }
   return b;
 }
@@ -131,6 +141,23 @@ export function parseInBase(rawStr, base) {
       const bad = clean.split("").find((ch) => !/[A-F]/.test(ch)) || clean[0];
       throw new Error(
         `«${bad}» no es válida en Base 6 Hexal (usa las letras A=0, B=1, C=2, D=3, E=4 y F=5).`
+      );
+    }
+  } else if (b === 7) {
+    clean = clean.replace(/^0[rR]/, "").toUpperCase();
+    if (!clean.length) {
+      throw new Error("Escribe al menos un código de color (N, R, J, A, V, Z, L o 0–6).");
+    }
+    const hepMap = { N: "0", R: "1", J: "2", O: "2", A: "3", V: "4", Z: "5", U: "5", L: "6", M: "6" };
+    if (/^[NRJOAVZULM]+$/.test(clean)) {
+      clean = clean
+        .split("")
+        .map((ch) => hepMap[ch])
+        .join("");
+    } else if (!/^[0-6]+$/.test(clean)) {
+      const bad = clean[0];
+      throw new Error(
+        `«${bad}» no existe en Base 7 Arcoíris (usa N=Negro 0, R=Rojo 1, J=Naranja 2, A=Amarillo 3, V=Verde 4, Z=Azul 5, L=Violeta 6, o 0–6).`
       );
     }
   } else {
@@ -320,6 +347,7 @@ export function convertAllBases(value) {
     2: formatInBase(n, 2),
     4: formatInBase(n, 4),
     6: formatInBase(n, 6),
+    7: formatInBase(n, 7),
     8: formatInBase(n, 8),
     10: formatInBase(n, 10),
     16: formatInBase(n, 16),

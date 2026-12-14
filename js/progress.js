@@ -83,8 +83,20 @@ export const EXPEDITION_LEVELS = [
     ],
   },
   {
+    id: "lvl-hep7",
+    title: "7. Prisma Heptal del Arcoíris (Base 7 · Negro=0 + 6 colores)",
+    base: "hep7",
+    op: "add",
+    description: "Opera con fichas de color puras: sin luz (Negro=0) y Rojo (1) hasta Violeta (6). ¡7 días hacen 1 semana!",
+    exercises: [
+      { op: "add", a: 4n, b: 0n },   // Verde + Negro = Verde (cero como ausencia de luz)
+      { op: "add", a: 6n, b: 1n },   // Violeta + Rojo = [Rojo·Negro] (7_10)
+      { op: "sub", a: 16n, b: 4n },  // [Naranja·Naranja] - Verde = [Rojo·Azul] (12_10)
+    ],
+  },
+  {
     id: "lvl-6",
-    title: "7. Empalme al Tambor Hexadecimal (Base 16 · A=10 … F=15)",
+    title: "8. Empalme al Tambor Hexadecimal (Base 16 · A=10 … F=15)",
     base: "16",
     op: "add",
     description: "Las mismas letras A–F de Hexal ahora corren +10 lugares después del 9 (A=10 … F=15).",
@@ -96,19 +108,19 @@ export const EXPEDITION_LEVELS = [
   },
   {
     id: "lvl-7",
-    title: "8. Multiplicación Geométrica, Hexal y Octal (×)",
-    base: "8",
+    title: "9. Multiplicación Geométrica, Hexal y Arcoíris (×)",
+    base: "hep7",
     op: "mul",
     description: "Observa cómo el riel desplazador mueve cada producto parcial un piso abajo.",
     exercises: [
-      { base: "geo4", op: "mul", a: 7n, b: 3n }, // ∣△ × △ = ∣∣∣ (21_10)
-      { base: "hex6", op: "mul", a: 8n, b: 4n }, // BC × E = FC (32_10)
-      { base: "8", op: "mul", a: 15n, b: 10n },
+      { base: "geo4", op: "mul", a: 7n, b: 3n },  // ∣△ × △ = ∣∣∣ (21_10)
+      { base: "hex6", op: "mul", a: 8n, b: 4n },  // BC × E = FC (32_10)
+      { base: "hep7", op: "mul", a: 5n, b: 3n },  // Azul × Amarillo = [Naranja·Rojo] (15_10)
     ],
   },
   {
     id: "lvl-8",
-    title: "9. Multiplicación Trinario y Hexadecimal (×)",
+    title: "10. Multiplicación Trinario y Hexadecimal (×)",
     base: "16",
     op: "mul",
     description: "Multiplica invirtiendo flechas en Trinario Balanceado y paquetes de 16 en Hex.",
@@ -120,19 +132,19 @@ export const EXPEDITION_LEVELS = [
   },
   {
     id: "lvl-9",
-    title: "10. Casita Binaria, Hexal y Octal (÷)",
-    base: "8",
+    title: "11. Casita Binaria, Hexal y Arcoíris (÷)",
+    base: "hep7",
     op: "div",
     description: "Dividendo adentro y divisor afuera con escalera de múltiplos.",
     exercises: [
       { base: "2", op: "div", a: 14n, b: 3n },
       { base: "hex6", op: "div", a: 23n, b: 4n }, // DF ÷ E = F (5_10) resto D (3_10)
-      { base: "8", op: "div", a: 156n, b: 5n },
+      { base: "hep7", op: "div", a: 23n, b: 4n }, // [Amarillo·Naranja] ÷ Verde = Azul (5_10) resto Amarillo (3_10)
     ],
   },
   {
     id: "lvl-10",
-    title: "11. Maestro de Casita Hexadecimal y Trinario (÷)",
+    title: "12. Maestro de Casita Hexadecimal y Trinario (÷)",
     base: "16",
     op: "div",
     description: "El reto cumbre: casita euclidiana exacta en Trinario Balanceado y Base 16.",
@@ -154,6 +166,7 @@ function defaultState() {
       geo4: { ok: 0, err: 0 },
       bal3: { ok: 0, err: 0 },
       hex6: { ok: 0, err: 0 },
+      hep7: { ok: 0, err: 0 },
       "8": { ok: 0, err: 0 },
       "10": { ok: 0, err: 0 },
       "16": { ok: 0, err: 0 },

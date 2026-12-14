@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ábaco, Detective de Ruedas y Balanza de Bachet · Bases y Gravedad</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261214b" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -24,6 +24,7 @@
         <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>Base 4 (○∣═△)</button>
         <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>Trinario (↓•↑)</button>
         <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>Hexal 6 (A–F)</button>
+        <button type="button" class="base-pill" data-b="hep7" aria-pressed="false"><span class="dot"></span>Arcoíris (7)</button>
         <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>Base 8</button>
         <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>Base 16</button>
       </div>
@@ -129,6 +130,7 @@
               <button type="button" class="btn-ghost exp-preset" data-b="bal3" data-a="1" data-m="1">Trinario: ↑ + ↑ (→ ↑↓ = 2)</button>
               <button type="button" class="btn-ghost exp-preset" data-b="bal3" data-a="10" data-m="1TT">Trinario: 3 − 5 (→ ↓↑ = −2)</button>
               <button type="button" class="btn-ghost exp-preset" data-b="hex6" data-a="FF" data-m="B">Hexal 6: FF + B (→ BAA)</button>
+              <button type="button" class="btn-ghost exp-preset" data-b="hep7" data-a="LL" data-m="R">Arcoíris 7: Violeta·Violeta + Rojo</button>
               <button type="button" class="btn-ghost exp-preset" data-b="8" data-a="77" data-m="1">Base 8: 77₈ + 1</button>
               <button type="button" class="btn-ghost exp-preset" data-b="16" data-a="FF" data-m="1">Base 16: FF₁₆ + 1</button>
             </div>
@@ -169,7 +171,15 @@
       setStoryBox,
     } from "./js/shell-ui.js";
     import { formatInBase, parseInBase } from "./js/radix-core.js";
-    import { formatHex6, getSystemSpec, parseHex6, resolveSystemId, tokensToDisplayString } from "./js/numeral-systems.js";
+    import {
+      formatHep7Codes,
+      formatHex6,
+      getSystemSpec,
+      parseHep7,
+      parseHex6,
+      resolveSystemId,
+      tokensToDisplayString,
+    } from "./js/numeral-systems.js";
     import { simulateGravityAbacus } from "./js/abacus-engine.js";
     import { formatBal3, parseBal3, simulateBalancedAbacus } from "./js/bal3-abacus.js";
     import { GravityAbacusView, SingleWheelZoomView } from "./js/gravity-abacus-svg.js";
@@ -195,6 +205,7 @@
     function formatForSys(valBig, sysId) {
       if (sysId === "bal3") return tokensToDisplayString(formatBal3(valBig), "bal3");
       if (sysId === "hex6") return formatHex6(valBig < 0n ? 0n : valBig);
+      if (sysId === "hep7") return formatHep7Codes(valBig < 0n ? 0n : valBig);
       const bNum = getSystemSpec(sysId).radix;
       return formatInBase(valBig < 0n ? 0n : valBig, bNum);
     }
@@ -202,6 +213,7 @@
     function parseForSys(rawStr, sysId) {
       if (sysId === "bal3") return parseBal3(rawStr);
       if (sysId === "hex6") return parseHex6(rawStr);
+      if (sysId === "hep7") return parseHep7(rawStr);
       const bNum = getSystemSpec(sysId).radix;
       return parseInBase(rawStr, bNum);
     }
@@ -386,8 +398,8 @@
       btn.addEventListener("click", () => {
         const sys = btn.dataset.b;
         switchSystem(sys);
-        regAInp.value = tokensToDisplayString(btn.dataset.a, sys);
-        regMInp.value = tokensToDisplayString(btn.dataset.m, sys);
+        regAInp.value = sys === "hep7" ? btn.dataset.a : tokensToDisplayString(btn.dataset.a, sys);
+        regMInp.value = sys === "hep7" ? btn.dataset.m : tokensToDisplayString(btn.dataset.m, sys);
         readInputsToAbacus();
         setNarrative(
           `Experimento cargado en ${getSystemSpec(sys).name}`,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prisma de Bits y Puente Hexal → Hexadecimal · Bases y Gravedad</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261214b" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -85,6 +85,7 @@
             <button type="button" class="base-pill" data-b="geo4" aria-pressed="true"><span class="dot"></span>÷ 4 (GEO4)</button>
             <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>÷ 3 (BAL3)</button>
             <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>÷ 6 (HEX6)</button>
+            <button type="button" class="base-pill" data-b="hep7" aria-pressed="false"><span class="dot"></span>÷ 7 (HEP7)</button>
             <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>÷ 8 (OCT)</button>
             <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>÷ 16 (HEX)</button>
             <button type="button" class="base-pill" data-b="2" aria-pressed="false"><span class="dot"></span>÷ 2 (BIN)</button>
@@ -171,6 +172,8 @@
                   ? `<span style="display:inline-flex;color:var(--base-4);">${renderGlyphSVG("geo4", st.remainderChar, 20)}</span> (${st.remainder})`
                   : ladderSys === "hex6"
                   ? `<strong style="color:var(--base-6);">${tokensToDisplayString(st.remainderChar, "hex6")}</strong> (${st.remainder})`
+                  : ladderSys === "hep7"
+                  ? `<span style="display:inline-flex;">${renderGlyphSVG("hep7", st.remainderChar, 20)}</span> (${st.remainder})`
                   : `${st.remainderChar}${bNum === 16 && st.remainder >= 10 ? ` (${st.remainder})` : ""}`;
               return `
                 <div class="recess" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;">

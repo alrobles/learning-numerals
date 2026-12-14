@@ -1,7 +1,7 @@
 /**
  * tests/check.js
- * Suite determinista sin navegador para los 7 sistemas numéricos de learning-numerals:
- *  - Estándar y simbólicos sin signo: 2, 4 (geo4: ○ ∣ ═ △), 6 (hex6: A=0 … F=5), 8, 10, 16.
+ * Suite determinista sin navegador para los 8 sistemas numéricos de learning-numerals:
+ *  - Estándar y simbólicos sin signo: 2, 4 (geo4: ○ ∣ ═ △), 6 (hex6: A=0 … F=5), 7 (hep7: bloques arcoíris), 8, 10, 16.
  *  - Con signo intrínseco: bal3 (Trinario Balanceado: ↓ = -1, • = 0, ↑ = +1).
  * Verifica códecs, pisos, acoplamientos de bits, paridad Ábaco/Balancín == BigInt,
  * planificadores de cuaderno (+, −, ×, ÷), invariantes de renderizado y diagnósticos.
@@ -23,12 +23,16 @@ import {
   parseInBase,
 } from "../js/radix-core.js";
 import {
+  HEP7_GLYPHS,
   HEX6_GLYPHS,
   NUMERAL_SYSTEMS,
+  formatHep7Codes,
   formatHex6,
   mapKeyboardEventToToken,
+  parseHep7,
   parseHex6,
   renderGlyphSVG,
+  renderHep7StripHTML,
   renderHex6StripHTML,
   resolveSystemId,
   tokensToDisplayString,
@@ -80,7 +84,9 @@ ok("Ida y vuelta parseInBase / formatInBase en bases 2, 4, 8, 10 y 16", () => {
   assert.equal(c[2], "101010");
   assert.equal(c[4], "222");
   assert.equal(c[6], "110");
+  assert.equal(c[7], "60");
   assert.equal(formatHex6(42n), "BBA");
+  assert.equal(formatHep7Codes(42n), "LN");
   assert.equal(c[8], "52");
   assert.equal(c[10], "42");
   assert.equal(c[16], "2A");
@@ -151,6 +157,60 @@ ok("Base 6 Hexal Alfabética (A=0 … F=5) y puente exacto +10 hacia Hexadecimal
       }
     }
   }
+});
+
+ok("Base 7 Arcoíris (hep7: bloques puros en cuaderno + modos Música Do–Si y Semana ES/EN para ciclos.html)", () => {
+  const expectedRainbow = [
+    ["0", "N", "q", "Do", "Do", "Su"],
+    ["1", "R", "w", "Re", "Lu", "Mo"],
+    ["2", "J", "e", "Mi", "Ma", "Tu"],
+    ["3", "A", "r", "Fa", "Mi", "We"],
+    ["4", "V", "t", "Sol", "Ju", "Th"],
+    ["5", "Z", "y", "La", "Vi", "Fr"],
+    ["6", "L", "u", "Si", "Sá", "Sa"],
+  ];
+  for (const [tok, code, keyRow, note, dayEs, dayEn] of expectedRainbow) {
+    const g = HEP7_GLYPHS[tok];
+    assert.equal(g.code, code);
+    assert.equal(g.note, note);
+    assert.equal(g.dayEs, dayEs);
+    assert.equal(g.dayEn, dayEn);
+    assert.deepEqual(mapKeyboardEventToToken({ key: keyRow }, "hep7"), { token: tok, valid: true });
+    assert.deepEqual(mapKeyboardEventToToken({ key: keyRow.toUpperCase() }, "hep7"), { token: tok, valid: true });
+    assert.deepEqual(mapKeyboardEventToToken({ key: tok }, "hep7"), { token: tok, valid: true });
+
+    const svgColor = renderGlyphSVG("hep7", tok, 24, "color");
+    assert.ok(svgColor.includes("<svg") && !svgColor.includes("<text"));
+    assert.ok(renderGlyphSVG("hep7", tok, 24, "notes").includes(note));
+    assert.ok(renderGlyphSVG("hep7", tok, 24, "days_es").includes(dayEs));
+    assert.ok(renderGlyphSVG("hep7", tok, 24, "days_en").includes(dayEn));
+  }
+
+  assert.equal(mapKeyboardEventToToken({ key: "7" }, "hep7").valid, false);
+  const diag7 = diagnoseOutOfBaseKey("7", "hep7");
+  assert.ok(diag7 && diag7.message.includes("Rojo") && diag7.message.includes("Transparente"));
+
+  assert.equal(formatHep7Codes(0n), "N");
+  assert.equal(formatHep7Codes(6n), "L");
+  assert.equal(formatHep7Codes(7n), "RN");
+  assert.equal(formatHep7Codes(48n), "LL");
+  assert.equal(formatHep7Codes(49n), "RNN");
+
+  for (let n = 0n; n <= 350n; n++) {
+    const cStr = formatHep7Codes(n);
+    assert.match(cStr, /^[NRJAVZL]+$/);
+    assert.equal(parseHep7(cStr), n);
+  }
+  assert.equal(parseHep7("10"), 7n);
+  assert.equal(parseHep7("RT"), 7n);
+  assert.equal(renderHep7StripHTML().includes("ciclos.html"), true);
+
+  const add7 = planSystemOperation("add", 6n, 1n, "hep7");
+  assert.equal(add7.resultStr, "10");
+  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "color"), "[Rojo·Transparente]");
+  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "notes"), "[♪Re·♪Do]");
+  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "days_es"), "[Lunes·Domingo]");
+  assert.equal(tokensToDisplayString(add7.resultStr, "hep7", "days_en"), "[Monday·Sunday]");
 });
 
 ok("Acoplamiento Prisma: 2 bits = Base 4, 3 bits = Octal y 4 bits = Hexadecimal", () => {
@@ -333,6 +393,47 @@ ok("Paridad completa en bases sin signo (2, 4, 8, 10, 16) para +, −, × y ÷ (
   assert.ok(outBal && outBal.message.includes("↑"));
 });
 
+ok("Resta sumando +1 al sustraendo (compensación escolar) en todas las bases sin signo y su diagnóstico", () => {
+  const subDec = planSubtraction(502n, 178n, 10);
+  assert.equal(subDec.resultStr, "324");
+  assert.equal(subDec.steps[0].subCarryIn, 0);
+  assert.equal(subDec.steps[0].subCarryOut, 1);
+  assert.equal(subDec.steps[0].effectiveTop, 12);
+  assert.equal(subDec.steps[0].effectiveSub, 8);
+  assert.equal(subDec.steps[0].expectedChar, "4");
+  assert.equal(subDec.steps[1].subCarryIn, 1);
+  assert.equal(subDec.steps[1].effectiveSub, 8);
+  assert.equal(subDec.steps[1].subCarryOut, 1);
+  assert.equal(subDec.steps[1].expectedChar, "2");
+  assert.equal(subDec.steps[2].subCarryIn, 1);
+  assert.equal(subDec.steps[2].effectiveSub, 2);
+  assert.equal(subDec.steps[2].subCarryOut, 0);
+  assert.equal(subDec.steps[2].expectedChar, "3");
+
+  // Caso límite db = B - 1 con +1 previo (ej. 100 - 99 = 1 en Base 10 -> en decenas db=9 + 1 = 10)
+  const subEdge = planSubtraction(100n, 99n, 10);
+  assert.equal(subEdge.resultStr, "1");
+  assert.equal(subEdge.steps[1].effectiveSub, 10);
+  assert.equal(subEdge.steps[1].expectedChar, "0");
+
+  // Diagnóstico cuando el estudiante olvida sumarle +1 al sustraendo (escribe 5 - 1 = 4 en vez de 5 - 2 = 3)
+  const diagForgotPlusOne = diagnoseWrongStep(subDec.steps[2], "4", 10);
+  assert.ok(diagForgotPlusOne.title.includes("+1 al sustraendo"));
+
+  for (const sysId of ["2", "geo4", "hex6", "hep7", "8", "10", "16"]) {
+    const b = NUMERAL_SYSTEMS[sysId].radix;
+    for (const [A, B] of [[100n, 37n], [64n, 19n], [49n, 1n], [85n, 85n]]) {
+      const p = planSystemOperation("sub", A, B, sysId);
+      const built = p.steps
+        .slice()
+        .sort((x, y) => x.col - y.col)
+        .map((s) => s.expectedChar)
+        .join("");
+      assert.equal(parseInBase(built, b), A - B, `Fallo resta +1 al sustraendo en ${sysId}: ${A}-${B}`);
+    }
+  }
+});
+
 ok("Regresión casita Base 4 Geométrica (escrita y saltando pasos): sin filas huérfanas ni colisión '='", () => {
   for (const mode of ["written", "direct"]) {
     for (let D = 0n; D <= 80n; D++) {
@@ -403,9 +504,10 @@ ok("Metadatos visuales de acarreo en Multiplicación (+llevas y suma de columnas
   assert.ok(redSteps.some((s) => s.carryOut !== 0));
 });
 
-ok("Las 11 misiones de EXPEDITION_LEVELS y las 5 páginas HTML son válidas", () => {
-  assert.equal(EXPEDITION_LEVELS.length, 11);
+ok("Las 12 misiones de EXPEDITION_LEVELS y las 7 páginas HTML son válidas", () => {
+  assert.equal(EXPEDITION_LEVELS.length, 12);
   assert.ok(EXPEDITION_LEVELS.some((l) => l.base === "hex6"));
+  assert.ok(EXPEDITION_LEVELS.some((l) => l.base === "hep7"));
   for (const lvl of EXPEDITION_LEVELS) {
     assert.ok(lvl.exercises.length >= 3);
     for (const ex of lvl.exercises) {
@@ -416,13 +518,12 @@ ok("Las 11 misiones de EXPEDITION_LEVELS y las 5 páginas HTML son válidas", ()
   }
 
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  for (const page of ["index.html", "abaco.html", "prisma.html", "aritmetica.html", "retos.html"]) {
+  for (const page of ["index.html", "abaco.html", "prisma.html", "aritmetica.html", "ciclos.html", "complementos.html", "retos.html"]) {
     const html = fs.readFileSync(path.join(rootDir, page), "utf8");
     assert.ok(html.includes("tokens-and-bench.css"), `Falta CSS en ${page}`);
     assert.ok(html.includes("shell-ui.js"), `Falta shell-ui.js en ${page}`);
     assert.ok(html.includes("<h1"), `Falta h1 en ${page}`);
-    assert.ok(html.includes("hex6"), `Falta integración hex6 en ${page}`);
   }
 });
 
-console.log(`OK: ${passed} bloques exhaustivos superados en los 7 sistemas numéricos.`);
+console.log(`OK: ${passed} bloques exhaustivos superados en los 8 sistemas numéricos.`);

@@ -6,6 +6,7 @@
  */
 
 const STORAGE_MUTE_KEY = "learning_numerals_muted";
+export const HEP7_NATURAL_HZ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
 
 function safeReadMute() {
   if (typeof localStorage === "undefined") return false;
@@ -69,6 +70,61 @@ class ProceduralSound {
     }
   }
 
+  playNaturalNote(digit = 0, octaveShift = 0, durationSec = 0.24, delayMs = 0) {
+    try {
+      const ctx = this._ensureCtx();
+      if (!ctx) return;
+      const d = ((Number(digit) % 7) + 7) % 7;
+      const freq = HEP7_NATURAL_HZ[d] * 2 ** Math.max(-1, Math.min(2, octaveShift));
+      const t0 = ctx.currentTime + Math.max(0, delayMs) / 1000;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      const gain2 = ctx.createGain();
+      osc1.type = "triangle";
+      osc1.frequency.setValueAtTime(freq, t0);
+      gain1.gain.setValueAtTime(0.0008, t0);
+      gain1.gain.exponentialRampToValueAtTime(0.11, t0 + 0.012);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(freq * 2, t0);
+      gain2.gain.setValueAtTime(0.0005, t0);
+      gain2.gain.exponentialRampToValueAtTime(0.032, t0 + 0.01);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec * 0.78);
+      osc1.connect(gain1);
+      osc2.connect(gain2);
+      gain1.connect(ctx.destination);
+      gain2.connect(ctx.destination);
+      osc1.start(t0);
+      osc2.start(t0);
+      osc1.stop(t0 + durationSec + 0.02);
+      osc2.stop(t0 + durationSec + 0.02);
+    } catch {
+      // Silenciar si WebAudio está restringido
+    }
+  }
+
+  playHep7TokenString(tokenStr, startDelayMs = 0, noteGapMs = 190, durationSec = 0.25) {
+    const clean = String(tokenStr ?? "").replace(/[^0-6]/g, "");
+    if (!clean.length) return startDelayMs;
+    const len = clean.length;
+    for (let i = 0; i < len; i++) {
+      this.playNaturalNote(Number(clean[i]), Math.min(2, len - 1 - i), durationSec, startDelayMs + i * noteGapMs);
+    }
+    return startDelayMs + len * noteGapMs;
+  }
+
+  playHep7EquationMelody(plan) {
+    if (!plan) return;
+    const aStr = plan.op === "div" ? plan.dividendStr : plan.aStr;
+    const bStr = plan.op === "div" ? plan.divisorStr : plan.bStr;
+    const rStr = plan.op === "div" ? plan.quotientStr : plan.resultStr;
+    let t = 0;
+    t = this.playHep7TokenString(aStr, t, 180, 0.23) + 140;
+    t = this.playHep7TokenString(bStr, t, 180, 0.23) + 185;
+    this.playHep7TokenString(rStr, t, 220, 0.36);
+  }
+
   playAbacusEvent(kind, digit = 0, base = 10) {
     if (kind === "carry") {
       this.tone(220, 0.095, "triangle", 0.12);
@@ -85,7 +141,7 @@ class ProceduralSound {
       this.tone(f, 0.055, "triangle", 0.075);
       return;
     }
-    const bNum = base === "geo4" ? 4 : base === "hex6" ? 6 : Number(base) || 10;
+    const bNum = base === "geo4" ? 4 : base === "hex6" ? 6 : base === "hep7" ? 7 : Number(base) || 10;
     const ratio = bNum > 1 ? digit / (bNum - 1) : 0;
     const freq = kind === "step-sub" ? 480 - ratio * 150 : 390 + ratio * 290;
     this.tone(freq, 0.048, "sine", 0.07);
@@ -97,7 +153,7 @@ class ProceduralSound {
       this.tone(f, 0.05, "triangle", 0.075);
       return;
     }
-    const bNum = base === "geo4" ? 4 : base === "hex6" ? 6 : Number(base) || 10;
+    const bNum = base === "geo4" ? 4 : base === "hex6" ? 6 : base === "hep7" ? 7 : Number(base) || 10;
     const ratio = bNum > 1 ? digit / (bNum - 1) : 0;
     this.tone(440 + ratio * 240, 0.05, "triangle", 0.075);
   }

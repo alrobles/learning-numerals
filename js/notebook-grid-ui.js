@@ -7,10 +7,10 @@
 
 import { DIGITS } from "./radix-core.js";
 import {
+  HEP7_CODE_TO_TOKEN,
   HEX6_LETTER_TO_TOKEN,
   getSystemSpec,
   mapKeyboardEventToToken,
-  renderGlyphSVG,
   resolveSystemId,
   tokensToDisplayString,
   tokensToInlineHTML,
@@ -29,6 +29,8 @@ import {
   buildCasitaGrid,
   buildMulCarryBanner,
   buildStandardGrid,
+  buildSubCarryBanner,
+  renderSystemKeypad,
 } from "./notebook-renderers.js";
 
 function absBig(x) {
@@ -41,6 +43,8 @@ export class NotebookGridController {
     keypadEl,
     storyEl,
     xrayEl,
+    hep7Skin = "color",
+    musicalAudio = false,
     onStepAbacus,
     onUndoAbacus,
     onSolved,
@@ -51,6 +55,9 @@ export class NotebookGridController {
     this.keypadEl = keypadEl;
     this.storyEl = storyEl;
     this.xrayEl = xrayEl;
+    this.hep7Skin = hep7Skin;
+    this.musicalAudio = Boolean(musicalAudio);
+    this.hep7DialToken = null;
     this.onStepAbacus = onStepAbacus || (() => {});
     this.onUndoAbacus = onUndoAbacus || (() => {});
     this.onSolved = onSolved || (() => {});
@@ -68,6 +75,7 @@ export class NotebookGridController {
     this._lastStageW = 0;
     this._bindStageFocusRelease();
     this._bindKeyboard();
+    this._bindWheelDial();
     if (typeof ResizeObserver !== "undefined" && this.stageEl) {
       this._ro = new ResizeObserver((entries) => {
         const w = Math.round(entries[0]?.contentRect?.width || this.stageEl.clientWidth || 0);
@@ -102,11 +110,21 @@ export class NotebookGridController {
     this.wrongStepId = null;
     this.levelId = levelId;
     this.xrayVisible = xrayVisible;
+    this.hep7DialToken = null;
 
     this.renderKeypad();
     this.renderGrid();
     this._announceCurrentStep();
     this.onStateChange(this.getCurrentState());
+  }
+
+  setHep7Mode({ skin = "color", musicalAudio = false } = {}) {
+    this.hep7Skin = skin;
+    this.musicalAudio = Boolean(musicalAudio);
+    if (this.plan && this.getSystemId() === "hep7") {
+      this.renderKeypad();
+      this.renderGrid();
+    }
   }
 
   setXray(visible) {
@@ -255,6 +273,25 @@ export class NotebookGridController {
       }
 
       const sysId = this.getSystemId();
+      if (sysId === "hep7") {
+        if (ev.key === "ArrowRight" || ev.key === "ArrowUp") {
+          ev.preventDefault();
+          this._cycleHep7Dial(1);
+          return;
+        }
+        if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") {
+          ev.preventDefault();
+          this._cycleHep7Dial(-1);
+          return;
+        }
+        if ((ev.key === "Enter" || ev.key === " ") && this.hep7DialToken !== null) {
+          ev.preventDefault();
+          const chosen = this.hep7DialToken;
+          this.hep7DialToken = null;
+          this.handleDigitInput(chosen);
+          return;
+        }
+      }
       const mapped = mapKeyboardEventToToken(ev, sysId);
       if (!mapped) return;
 
@@ -267,6 +304,34 @@ export class NotebookGridController {
       }
       this.handleDigitInput(mapped.token);
     });
+  }
+
+  _bindWheelDial() {
+    if (!this.stageEl) return;
+    this.stageEl.addEventListener(
+      "wheel",
+      (ev) => {
+        if (!this.plan || this.isCompleted() || this.getSystemId() !== "hep7") return;
+        ev.preventDefault();
+        this._cycleHep7Dial(ev.deltaY > 0 ? 1 : -1);
+      },
+      { passive: false }
+    );
+  }
+
+  _cycleHep7Dial(delta) {
+    const cur =
+      this.hep7DialToken === null
+        ? delta > 0
+          ? 0
+          : 6
+        : (Number(this.hep7DialToken) + delta + 7) % 7;
+    this.hep7DialToken = String(cur);
+    this.wrongStepId = null;
+    if (this.musicalAudio) sound.playNaturalNote(cur, 0, 0.22);
+    else sound.playKeyOk(cur, 7);
+    this.renderKeypad();
+    this.renderGrid();
   }
 
   handleDigitInput(rawToken, { fromAuto = false } = {}) {
@@ -291,6 +356,10 @@ export class NotebookGridController {
     if (sysId === "hex6" && HEX6_LETTER_TO_TOKEN[ch] !== undefined) {
       ch = HEX6_LETTER_TO_TOKEN[ch];
     }
+    if (sysId === "hep7" && HEP7_CODE_TO_TOKEN[ch] !== undefined) {
+      ch = HEP7_CODE_TO_TOKEN[ch];
+    }
+    this.hep7DialToken = null;
 
     if (!spec.tokens.includes(ch)) {
       sound.playSoftAlert();
@@ -304,7 +373,11 @@ export class NotebookGridController {
       this.hintStage = 0;
       this.enteredByStepId.set(step.id, ch);
       if (!fromAuto) recordStepAttempt(sysId, true);
-      sound.playKeyOk(step.expectedVal, sysId === "bal3" ? "bal3" : spec.radix);
+      if (sysId === "hep7" && this.musicalAudio) {
+        sound.playNaturalNote(step.expectedVal, Math.min(2, step.power || 0), 0.25);
+      } else {
+        sound.playKeyOk(step.expectedVal, sysId === "bal3" ? "bal3" : spec.radix);
+      }
 
       if (step.abacusAction) {
         this.onStepAbacus(step.abacusAction, step);
@@ -314,7 +387,11 @@ export class NotebookGridController {
       this.renderGrid();
 
       if (this.isCompleted()) {
-        sound.playSolvedChord();
+        if (sysId === "hep7" && this.musicalAudio) {
+          setTimeout(() => sound.playHep7EquationMelody(this.plan), 240);
+        } else {
+          sound.playSolvedChord();
+        }
         if (!fromAuto) {
           recordExerciseSolved(sysId, this.plan.op, this.levelId);
         }
@@ -366,15 +443,15 @@ export class NotebookGridController {
     const sub = spec.sub;
     let msg = "";
     if (this.plan.op === "div") {
-      const dDisp = tokensToDisplayString(this.plan.dividendStr, sysId);
-      const vDisp = tokensToDisplayString(this.plan.divisorStr, sysId);
-      const qDisp = tokensToDisplayString(this.plan.quotientStr, sysId);
-      const rDisp = tokensToDisplayString(this.plan.remainderStr, sysId);
+      const dDisp = tokensToDisplayString(this.plan.dividendStr, sysId, this.hep7Skin);
+      const vDisp = tokensToDisplayString(this.plan.divisorStr, sysId, this.hep7Skin);
+      const qDisp = tokensToDisplayString(this.plan.quotientStr, sysId, this.hep7Skin);
+      const rDisp = tokensToDisplayString(this.plan.remainderStr, sysId, this.hep7Skin);
       msg = `¡Exacto! ${dDisp}${sub} ÷ ${vDisp}${sub} = ${qDisp}${sub} con resto ${rDisp}${sub} (en Decimal: ${this.plan.quotientBig}₁₀ resto ${this.plan.remainderBig}₁₀).`;
     } else {
-      const aDisp = tokensToDisplayString(this.plan.aStr, sysId);
-      const bDisp = tokensToDisplayString(this.plan.bStr, sysId);
-      const rDisp = tokensToDisplayString(this.plan.resultStr, sysId);
+      const aDisp = tokensToDisplayString(this.plan.aStr, sysId, this.hep7Skin);
+      const bDisp = tokensToDisplayString(this.plan.bStr, sysId, this.hep7Skin);
+      const rDisp = tokensToDisplayString(this.plan.resultStr, sysId, this.hep7Skin);
       msg = `¡Resuelto! ${aDisp}${sub} ${this.plan.symbol} ${bDisp}${sub} = ${rDisp}${sub} (vale ${this.plan.resultBig.toString(10)}₁₀).`;
     }
     setStoryBox(this.storyEl, "Operación verificada", msg, "verified");
@@ -399,97 +476,7 @@ export class NotebookGridController {
   }
 
   renderKeypad() {
-    if (!this.keypadEl || !this.plan) return;
-    const sysId = this.getSystemId();
-    this.keypadEl.innerHTML = "";
-
-    const appendBackspaceBtn = () => {
-      const undoBtn = document.createElement("button");
-      undoBtn.type = "button";
-      undoBtn.className = "key-btn";
-      undoBtn.style.minWidth = "90px";
-      undoBtn.innerHTML = `<span>←</span><small>Deshacer</small>`;
-      undoBtn.addEventListener("click", () => this.undoLastStep());
-      this.keypadEl.appendChild(undoBtn);
-    };
-
-    if (sysId === "bal3") {
-      const balKeys = [
-        { tok: "T", sub: "−1 · tecla ↓", col: "var(--base-8)" },
-        { tok: "0", sub: "0 · Espacio", col: "var(--ink-ivory)" },
-        { tok: "1", sub: "+1 · tecla ↑", col: "var(--marble-gold)" },
-      ];
-      for (const k of balKeys) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "key-btn";
-        btn.style.minWidth = "112px";
-        btn.style.padding = "8px 14px";
-        btn.innerHTML = `<span style="color:${k.col};display:inline-flex;">${renderGlyphSVG("bal3", k.tok, 24)}</span><small>${k.sub}</small>`;
-        btn.addEventListener("click", () => this.handleDigitInput(k.tok));
-        this.keypadEl.appendChild(btn);
-      }
-      appendBackspaceBtn();
-      return;
-    }
-
-    if (sysId === "geo4") {
-      const geoKeys = [
-        { tok: "0", sub: "tecla 0" },
-        { tok: "1", sub: "tecla 1" },
-        { tok: "2", sub: "tecla 2" },
-        { tok: "3", sub: "tecla 3" },
-      ];
-      for (const k of geoKeys) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "key-btn";
-        btn.style.minWidth = "88px";
-        btn.style.padding = "8px 14px";
-        btn.innerHTML = `<span style="color:var(--base-4);display:inline-flex;">${renderGlyphSVG("geo4", k.tok, 24)}</span><small>${k.sub}</small>`;
-        btn.addEventListener("click", () => this.handleDigitInput(k.tok));
-        this.keypadEl.appendChild(btn);
-      }
-      appendBackspaceBtn();
-      return;
-    }
-
-    if (sysId === "hex6") {
-      const hex6Keys = [
-        { tok: "0", letter: "A", sub: "= 0 · Hex 10" },
-        { tok: "1", letter: "B", sub: "= 1 · Hex 11" },
-        { tok: "2", letter: "C", sub: "= 2 · Hex 12" },
-        { tok: "3", letter: "D", sub: "= 3 · Hex 13" },
-        { tok: "4", letter: "E", sub: "= 4 · Hex 14" },
-        { tok: "5", letter: "F", sub: "= 5 · Hex 15" },
-      ];
-      for (const k of hex6Keys) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "key-btn";
-        btn.style.minWidth = "92px";
-        btn.style.padding = "8px 12px";
-        btn.innerHTML = `<span style="color:var(--base-6);">${k.letter}</span><small>${k.sub}</small>`;
-        btn.addEventListener("click", () => this.handleDigitInput(k.tok));
-        this.keypadEl.appendChild(btn);
-      }
-      appendBackspaceBtn();
-      return;
-    }
-
-    const b = getSystemSpec(sysId).radix;
-    for (let v = 0; v < 16; v++) {
-      const ch = DIGITS[v];
-      const enabled = v < b;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "key-btn";
-      btn.disabled = !enabled;
-      btn.innerHTML = v >= 10 ? `<span>${ch}</span><small>${v}</small>` : `<span>${ch}</span>`;
-      btn.addEventListener("click", () => this.handleDigitInput(ch));
-      this.keypadEl.appendChild(btn);
-    }
-    appendBackspaceBtn();
+    renderSystemKeypad(this);
   }
 
   _buildDecimalMirrorSpec(p) {
@@ -571,12 +558,15 @@ export class NotebookGridController {
         enteredByStepId: this.enteredByStepId,
         completed,
         mirrorRevealCount: 0,
+        hep7Skin: this.hep7Skin,
       };
-      const mulBar10 = buildMulCarryBanner(this.plan, ctx10.currentStep, "10");
-      if (mulBar10) {
-        mulBar10.style.alignSelf = "center";
-        mulBar10.style.marginBottom = "10px";
-        this.stageEl.appendChild(mulBar10);
+      const guideBar10 =
+        buildMulCarryBanner(this.plan, ctx10.currentStep, "10") ||
+        buildSubCarryBanner(this.plan, ctx10.currentStep, "10");
+      if (guideBar10) {
+        guideBar10.style.alignSelf = "center";
+        guideBar10.style.marginBottom = "10px";
+        this.stageEl.appendChild(guideBar10);
       }
       const activeGridEl =
         this.plan.op === "div"
@@ -604,6 +594,13 @@ export class NotebookGridController {
       enteredByStepId: this.enteredByStepId,
       completed,
       mirrorRevealCount,
+      hep7Skin: this.hep7Skin,
+      hep7DialToken: this.hep7DialToken,
+      onConfirmDial: () => {
+        const chosen = this.hep7DialToken;
+        this.hep7DialToken = null;
+        if (chosen !== null) this.handleDigitInput(chosen);
+      },
     };
 
     const leftCols = this._planTotalCols(this.plan);
@@ -630,8 +627,8 @@ export class NotebookGridController {
     leftPane.className = "nb-pane active-base-pane";
     const leftExprHTML =
       this.plan.op === "div"
-        ? `${tokensToInlineHTML(this.plan.dividendStr, sysId, 15)}${sub} ÷ ${tokensToInlineHTML(this.plan.divisorStr, sysId, 15)}${sub}`
-        : `${tokensToInlineHTML(this.plan.aStr, sysId, 15)}${sub} ${this.plan.symbol} ${tokensToInlineHTML(this.plan.bStr, sysId, 15)}${sub}`;
+        ? `${tokensToInlineHTML(this.plan.dividendStr, sysId, 15, this.hep7Skin)}${sub} ÷ ${tokensToInlineHTML(this.plan.divisorStr, sysId, 15, this.hep7Skin)}${sub}`
+        : `${tokensToInlineHTML(this.plan.aStr, sysId, 15, this.hep7Skin)}${sub} ${this.plan.symbol} ${tokensToInlineHTML(this.plan.bStr, sysId, 15, this.hep7Skin)}${sub}`;
     leftPane.innerHTML = `
       <div class="nb-pane-head">
         <span class="nb-pane-label">Tu cuenta en ${spec.name}</span>
@@ -650,8 +647,10 @@ export class NotebookGridController {
       leftPane.appendChild(flipBtn);
     }
 
-    const mulBanner = buildMulCarryBanner(this.plan, curStep, sysId);
-    if (mulBanner) leftPane.appendChild(mulBanner);
+    const guideBanner =
+      buildMulCarryBanner(this.plan, curStep, sysId, this.hep7Skin) ||
+      buildSubCarryBanner(this.plan, curStep, sysId, this.hep7Skin);
+    if (guideBanner) leftPane.appendChild(guideBanner);
 
     const leftBody = document.createElement("div");
     leftBody.className = "nb-grid-scroll";
@@ -667,8 +666,8 @@ export class NotebookGridController {
       leftFoot.style.fontWeight = "700";
       leftFoot.textContent =
         this.plan.op === "div"
-          ? `✓ Cociente ${tokensToDisplayString(this.plan.quotientStr, sysId)}${sub} · Resto ${tokensToDisplayString(this.plan.remainderStr, sysId)}${sub}`
-          : `✓ Resultado = ${tokensToDisplayString(this.plan.resultStr, sysId)}${sub}`;
+          ? `✓ Cociente ${tokensToDisplayString(this.plan.quotientStr, sysId, this.hep7Skin)}${sub} · Resto ${tokensToDisplayString(this.plan.remainderStr, sysId, this.hep7Skin)}${sub}`
+          : `✓ Resultado = ${tokensToDisplayString(this.plan.resultStr, sysId, this.hep7Skin)}${sub}`;
     } else {
       leftFoot.textContent = `Resuelve aquí paso a paso`;
     }
@@ -681,8 +680,8 @@ export class NotebookGridController {
     rightHead.className = "nb-pane-head";
     const rightMappingHTML =
       this.plan.op === "div"
-        ? `${tokensToInlineHTML(this.plan.dividendStr, sysId, 14)}=${this.plan.dividendBig}₁₀ · ${tokensToInlineHTML(this.plan.divisorStr, sysId, 14)}=${this.plan.divisorBig}₁₀`
-        : `${tokensToInlineHTML(this.plan.aStr, sysId, 14)}=${this.plan.aBig}₁₀ · ${tokensToInlineHTML(this.plan.bStr, sysId, 14)}=${this.plan.bBig}₁₀`;
+        ? `${tokensToInlineHTML(this.plan.dividendStr, sysId, 14, this.hep7Skin)}=${this.plan.dividendBig}₁₀ · ${tokensToInlineHTML(this.plan.divisorStr, sysId, 14, this.hep7Skin)}=${this.plan.divisorBig}₁₀`
+        : `${tokensToInlineHTML(this.plan.aStr, sysId, 14, this.hep7Skin)}=${this.plan.aBig}₁₀ · ${tokensToInlineHTML(this.plan.bStr, sysId, 14, this.hep7Skin)}=${this.plan.bBig}₁₀`;
     rightHead.innerHTML = `
       <span class="nb-pane-label" style="color:var(--base-10);">Sistema Decimal (progresivo)</span>
       <span class="nb-pane-sub">${rightMappingHTML}</span>

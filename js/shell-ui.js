@@ -10,6 +10,7 @@ import { loadProgress } from "./progress.js";
 import {
   renderBal3StripHTML,
   renderGeo4StripHTML,
+  renderHep7StripHTML,
   renderHex6StripHTML,
   resolveSystemId,
 } from "./numeral-systems.js";
@@ -18,7 +19,7 @@ const THEME_KEY = "learning_numerals_theme";
 const STAGE_KEY = "learning_numerals_stage";
 
 export const CORE_SYSTEM_IDS = ["10", "2", "geo4", "8", "16"];
-export const ALL_SYSTEM_IDS = ["10", "2", "geo4", "bal3", "hex6", "8", "16"];
+export const ALL_SYSTEM_IDS = ["10", "2", "geo4", "bal3", "hex6", "hep7", "8", "16"];
 
 let memoryTheme = null;
 let memoryStage = "all";
@@ -127,10 +128,11 @@ export function mountTopbar(activePage = "index.html") {
   if (!host) return;
 
   const pages = [
-    { href: "index.html", label: "Inicio · 7 Sistemas" },
+    { href: "index.html", label: "Inicio · 8 Sistemas" },
     { href: "abaco.html", label: "Ábaco y Balancín" },
     { href: "prisma.html", label: "Prisma y Puentes" },
     { href: "aritmetica.html", label: "Cuaderno + − × ÷" },
+    { href: "ciclos.html", label: "Música y Semana (7)" },
     { href: "complementos.html", label: "Complementos · ALU" },
     { href: "retos.html", label: "Expedición" },
   ];
@@ -169,8 +171,8 @@ export function mountTopbar(activePage = "index.html") {
           <span id="topStreakText">Racha ${st.streak} · ${st.totalSolved} ok</span>
         </div>
 
-        <button type="button" class="icon-btn" id="btnToggleStage" aria-pressed="${initialStage === "core"}" title="Alternar entre los 7 sistemas o filtrar al Núcleo (10, 2, 4, 8, 16)">
-          <span id="stageLabelText">${initialStage === "core" ? "Núcleo (5)" : "7 Sistemas"}</span>
+        <button type="button" class="icon-btn" id="btnToggleStage" aria-pressed="${initialStage === "core"}" title="Alternar entre los 8 sistemas o filtrar al Núcleo (10, 2, 4, 8, 16)">
+          <span id="stageLabelText">${initialStage === "core" ? "Núcleo (5)" : "8 Sistemas"}</span>
         </button>
 
         <button type="button" class="icon-btn" id="btnToggleSound" aria-label="Activar o silenciar sonido">
@@ -208,7 +210,7 @@ export function mountTopbar(activePage = "index.html") {
     const btn = ev.currentTarget;
     btn.setAttribute("aria-pressed", String(next === "core"));
     const lbl = document.getElementById("stageLabelText");
-    if (lbl) lbl.textContent = next === "core" ? "Núcleo (5)" : "7 Sistemas";
+    if (lbl) lbl.textContent = next === "core" ? "Núcleo (5)" : "8 Sistemas";
     btn.blur();
   });
 
@@ -235,9 +237,15 @@ export function mountTopbar(activePage = "index.html") {
 export function renderSystemStripHTML(sysId) {
   if (sysId === "16") return renderHexStripHTML();
   if (sysId === "hex6" || sysId === "6") return renderHex6StripHTML();
+  if (sysId === "hep7" || sysId === "7") return renderHep7StripHTML();
   if (sysId === "geo4" || sysId === "4") return renderGeo4StripHTML();
   if (sysId === "bal3") return renderBal3StripHTML();
   return "";
+}
+
+export function mountSystemStrip(hostEl, sysId) {
+  if (!hostEl) return;
+  hostEl.innerHTML = renderSystemStripHTML(sysId);
 }
 
 export function renderHexStripHTML() {

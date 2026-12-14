@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bases y Gravedad · 7 Sistemas Numéricos y Aritmética Multibase</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
+  <title>Bases y Gravedad · 8 Sistemas Numéricos y Aritmética Multibase</title>
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261214b" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -12,9 +12,9 @@
   <main class="page-shell">
     <section class="hero-split">
       <div>
-        <h1>Un mismo número, siete relojes distintos</h1>
+        <h1>Un mismo número, ocho relojes distintos</h1>
         <p>
-          Una cantidad no depende del dibujo de sus cifras. Aquí exploras <strong>Decimal (10)</strong>, <strong>Binario (2)</strong>, <strong>Octal (8)</strong> y <strong>Hexadecimal (16)</strong>, más tres sistemas simbólicos: <strong>Base 4 Geométrica (○ ∣ ═ △)</strong>, <strong>Trinario Balanceado (↓ • ↑)</strong> y <strong>Base 6 Hexal (A–F, donde A=0 … F=5)</strong> para dominar las letras antes de empatarlas (+10) con Hexadecimal.
+          Una cantidad no depende del dibujo de sus cifras. Aquí exploras <strong>Decimal (10)</strong>, <strong>Binario (2)</strong>, <strong>Octal (8)</strong> y <strong>Hexadecimal (16)</strong>, más cuatro sistemas simbólicos y sensoriales: <strong>Base 4 Geométrica (○ ∣ ═ △)</strong>, <strong>Trinario Balanceado (↓ • ↑)</strong>, <strong>Base 6 Hexal (A–F, donde A=0 … F=5)</strong> y <strong>Base 7 Arcoíris (bloques de color 0 transparente + Rojo a Violeta)</strong>.
         </p>
 
         <div style="display:flex;flex-wrap:wrap;gap:12px;margin:22px 0;">
@@ -34,7 +34,8 @@
             <button type="button" class="btn-ghost preset-val" data-v="4">4 (nace ∣○₄)</button>
             <button type="button" class="btn-ghost preset-val" data-v="5">5 (F₆ en Hexal · ↑↓↓ bal3)</button>
             <button type="button" class="btn-ghost preset-val" data-v="-5">−5 (es ↓↑↑ en bal3)</button>
-            <button type="button" class="btn-ghost preset-val" data-v="6">6 (nace BA₆)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="6">6 (nace BA₆ · Violeta₇)</button>
+            <button type="button" class="btn-ghost preset-val" data-v="7">7 (nace 10₇: Rojo·Transp.)</button>
             <button type="button" class="btn-ghost preset-val" data-v="15">15 (CD₆ = F₁₆)</button>
             <button type="button" class="btn-ghost preset-val" data-v="42">42 (BBA₆)</button>
           </div>
@@ -43,7 +44,7 @@
 
       <div class="chamber">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-          <h2 class="chamber-title" style="margin:0;">Convertidor de 7 Sistemas en Vivo</h2>
+          <h2 class="chamber-title" style="margin:0;">Convertidor de 8 Sistemas en Vivo</h2>
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn-ghost" id="btnDecMinus">−1 canica</button>
             <button type="button" class="btn-primary" id="btnDecPlus">+1 canica</button>
@@ -88,6 +89,16 @@
             <input id="inpSysHex6" class="num-input" style="width:100%;" value="BBA" autocomplete="off" />
           </div>
 
+          <div class="recess" data-sys-card="hep7" style="border-color:rgba(168,85,247,0.5);">
+            <label for="inpSysHep7" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-7);margin-bottom:6px;">
+              Base 7 Arcoíris · Bloques (0–6 / N R J A V Z L)
+            </label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input id="inpSysHep7" class="num-input" style="width:100%;" value="LN" autocomplete="off" />
+              <div id="hep7LiveBadges" style="display:inline-flex;gap:3px;flex-shrink:0;" aria-hidden="true"></div>
+            </div>
+          </div>
+
           <div class="recess" style="border-color:rgba(56,189,248,0.45);">
             <label for="inpSys8" style="display:block;font-size:0.84rem;font-weight:700;color:var(--base-8);margin-bottom:6px;">
               Octal · Base 8 (0–7)
@@ -114,6 +125,7 @@
               <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>GEO4</button>
               <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>BAL3</button>
               <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>HEX6</button>
+              <button type="button" class="base-pill" data-b="hep7" aria-pressed="false"><span class="dot"></span>HEP7</button>
               <button type="button" class="base-pill" data-b="8" aria-pressed="false"><span class="dot"></span>OCT</button>
               <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>HEX</button>
             </div>
@@ -132,7 +144,7 @@
           <div>
             <h3>Cuaderno Dual: Sistema Activo ↔ Decimal Automático (+, −, ×, ÷)</h3>
             <p>
-              Resuelve cuentas en Binario, Base 4 Geométrica (○ ∣ ═ △), Trinario Balanceado (↓ • ↑), Base 6 Hexal (A–F), Octal o Hexadecimal a la izquierda mientras la misma cuenta en Sistema Decimal se rellena sola a la derecha.
+              Resuelve cuentas en Binario, Base 4 Geométrica (○ ∣ ═ △), Trinario Balanceado (↓ • ↑), Base 6 Hexal (A–F), Base 7 Arcoíris (bloques de color), Octal o Hexadecimal a la izquierda mientras la cuenta Decimal se rellena sola a la derecha, usando resta sumando +1 al sustraendo.
             </p>
           </div>
           <span class="btn-primary" style="align-self:flex-start;">Entrar al Cuaderno →</span>
@@ -155,10 +167,18 @@
             <span style="font-weight:700;color:var(--base-4);">Abrir Prisma →</span>
           </a>
 
+          <a class="workshop-entry" href="ciclos.html">
+            <div>
+              <h3>Ciclos Reales de 7: Música (Do–Si) y Semana (ES / EN)</h3>
+              <p>Oye cómo suenan las sumas en la escala natural de Do a Si con xilófono interactivo y explora la rueda bilingüe de los 7 días de la semana.</p>
+            </div>
+            <span style="font-weight:700;color:var(--base-7);">Oír Música y Semana →</span>
+          </a>
+
           <a class="workshop-entry" href="retos.html">
             <div>
-              <h3>Expedición de 11 Misiones</h3>
-              <p>Recorre los 7 sistemas numéricos —incluyendo el puente de Base 6 Hexal (A=0…F=5) hacia Hexadecimal (A=10…F=15)— con diagnóstico específico.</p>
+              <h3>Expedición de 12 Misiones</h3>
+              <p>Recorre los 8 sistemas numéricos —incluyendo Base 7 Arcoíris y el puente de Base 6 Hexal hacia Hexadecimal— con diagnóstico específico.</p>
             </div>
             <span style="font-weight:700;color:var(--base-10);">Iniciar misión →</span>
           </a>
@@ -178,7 +198,16 @@
   <script type="module">
     import { isSystemVisibleInStage, mountTopbar, renderSystemStripHTML, setStoryBox } from "./js/shell-ui.js";
     import { convertAllBases, decomposeFloors, parseInBase } from "./js/radix-core.js";
-    import { formatHex6, getSystemSpec, parseHex6, renderGlyphSVG, tokensToDisplayString } from "./js/numeral-systems.js";
+    import {
+      formatHep7Codes,
+      formatHex6,
+      getSystemSpec,
+      parseHep7,
+      parseHex6,
+      renderGlyphSVG,
+      tokensToDisplayString,
+      tokensToInlineHTML,
+    } from "./js/numeral-systems.js";
     import { decomposeBal3Floors, formatBal3, parseBal3 } from "./js/balanced-ternary.js";
     import { sound } from "./js/sound.js";
 
@@ -193,9 +222,11 @@
       geo4: document.getElementById("inpSysGeo4"),
       bal3: document.getElementById("inpSysBal3"),
       hex6: document.getElementById("inpSysHex6"),
+      hep7: document.getElementById("inpSysHep7"),
       "8": document.getElementById("inpSys8"),
       "16": document.getElementById("inpSys16"),
     };
+    const hep7LiveBadges = document.getElementById("hep7LiveBadges");
     const alertBox = document.getElementById("convAlert");
     const floorsContainer = document.getElementById("floorsContainer");
     const floorsSumEquation = document.getElementById("floorsSumEquation");
@@ -216,6 +247,8 @@
         if (skipKey !== "2") inputs["2"].value = all[2];
         if (skipKey !== "geo4") inputs.geo4.value = tokensToDisplayString(all[4], "geo4");
         if (skipKey !== "hex6") inputs.hex6.value = formatHex6(currentBig);
+        if (skipKey !== "hep7") inputs.hep7.value = formatHep7Codes(currentBig);
+        if (hep7LiveBadges) hep7LiveBadges.innerHTML = tokensToInlineHTML(all[7], "hep7", 20);
         if (skipKey !== "8") inputs["8"].value = all[8];
         if (skipKey !== "16") inputs["16"].value = all[16];
       } else {
@@ -224,6 +257,8 @@
         if (skipKey !== "2") inputs["2"].value = `-${allAbs[2]}`;
         if (skipKey !== "geo4") inputs.geo4.value = `-${tokensToDisplayString(allAbs[4], "geo4")}`;
         if (skipKey !== "hex6") inputs.hex6.value = `-${formatHex6(-currentBig)}`;
+        if (skipKey !== "hep7") inputs.hep7.value = `-${formatHep7Codes(-currentBig)}`;
+        if (hep7LiveBadges) hep7LiveBadges.innerHTML = `−${tokensToInlineHTML(allAbs[7], "hep7", 20)}`;
         if (skipKey !== "8") inputs["8"].value = `-${allAbs[8]}`;
         if (skipKey !== "16") inputs["16"].value = `-${allAbs[16]}`;
       }
@@ -257,6 +292,8 @@
                 ? `<span style="display:inline-flex;color:var(--base-4);">${renderGlyphSVG("geo4", f.digitChar, 28)}</span>`
                 : floorSys === "hex6"
                 ? `<span style="color:var(--base-6);">${tokensToDisplayString(f.digitChar, "hex6")}</span>`
+                : floorSys === "hep7"
+                ? `<span style="display:inline-flex;">${renderGlyphSVG("hep7", f.digitChar, 28)}</span>`
                 : f.digitChar;
             return `
               <div class="floor-box">
@@ -308,6 +345,21 @@
       } catch (err) {
         alertBox.hidden = false;
         setStoryBox(alertBox, "Usa letras A–F en Base 6 Hexal", err.message, "alert");
+      }
+    });
+
+    inputs.hep7.addEventListener("input", () => {
+      try {
+        const raw = inputs.hep7.value.trim();
+        if (!raw || raw === "-") return;
+        const isNeg = raw.startsWith("-");
+        const mag = parseHep7(isNeg ? raw.slice(1) : raw);
+        currentBig = isNeg ? -mag : mag;
+        sound.playKeyOk(Number(mag % 7n), 7);
+        syncUI("hep7");
+      } catch (err) {
+        alertBox.hidden = false;
+        setStoryBox(alertBox, "Entrada en Base 7 Arcoíris", err.message, "alert");
       }
     });
 

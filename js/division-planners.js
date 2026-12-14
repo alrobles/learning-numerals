@@ -12,17 +12,25 @@ import {
   normalizeBigInt,
   valToChar,
 } from "./radix-core.js";
-import { GEO4_GLYPHS, HEX6_GLYPHS, tokensToDisplayString } from "./numeral-systems.js";
+import {
+  GEO4_GLYPHS,
+  HEP7_GLYPHS,
+  HEX6_GLYPHS,
+  getHep7TokenTitle,
+  tokensToDisplayString,
+} from "./numeral-systems.js";
 
-function digitExplanationLabel(val, base) {
+function digitExplanationLabel(val, base, skin = "color") {
   const ch = valToChar(val);
+  if (base === 7 && HEP7_GLYPHS[ch]) return `${getHep7TokenTitle(ch, skin)} (${val})`;
   if (base === 6 && HEX6_GLYPHS[ch]) return `${HEX6_GLYPHS[ch].text} (${val})`;
   if (base === 16 && val >= 10) return `${ch} (${val})`;
   if (base === 4 && GEO4_GLYPHS[ch]) return `[${GEO4_GLYPHS[ch].text}] (${val}₄)`;
   return ch;
 }
 
-function strExplanationLabel(str, base) {
+function strExplanationLabel(str, base, skin = "color") {
+  if (base === 7) return `${tokensToDisplayString(str, "hep7", skin)}₇`;
   if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   if (base === 4) {
     const glyphs = String(str)
@@ -34,7 +42,8 @@ function strExplanationLabel(str, base) {
   return `${str}${BASE_META[base].sub}`;
 }
 
-function xrayBaseStr(str, base) {
+function xrayBaseStr(str, base, skin = "color") {
+  if (base === 7) return `${tokensToDisplayString(str, "hep7", skin)}₇`;
   if (base === 6) return `${tokensToDisplayString(str, "hex6")}₆`;
   return `${str}${BASE_META[base].sub}`;
 }

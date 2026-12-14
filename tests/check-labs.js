@@ -39,7 +39,7 @@ function ok(name, fn) {
   passed += 1;
 }
 
-ok("Cero spoilers: todo paso en los 7 sistemas tiene prompt sin respuesta y hint distinto", () => {
+ok("Cero spoilers: todo paso en los 8 sistemas tiene prompt sin respuesta y hint distinto", () => {
   const spoilerRx = /\b(?:escribe|pon)\s+(?:[0-9A-F](?=[\s.,;]|$)|[↑↓•○|=△])/i;
   for (const sysId of Object.keys(NUMERAL_SYSTEMS)) {
     for (const op of ["add", "sub", "mul", "div"]) {
@@ -137,7 +137,7 @@ ok("Odómetro de Complementos: barrido completo 16x16 (4 bits), 8 bits y Decimal
   assert.equal(pDec.finalCF, 1);
 });
 
-ok("Gobernanza Factory: <= 800 LOC por archivo, 6 HTML válidos, 0 innerHTML(err), serve.py en 127.0.0.1", () => {
+ok("Gobernanza Factory: <= 800 LOC por archivo, 7 HTML válidos, 0 innerHTML(err), serve.py en 127.0.0.1", () => {
   const dirs = ["", "css", "js", "tests", "scripts"];
   for (const d of dirs) {
     const fullDir = path.join(ROOT, d);
@@ -153,7 +153,7 @@ ok("Gobernanza Factory: <= 800 LOC por archivo, 6 HTML válidos, 0 innerHTML(err
     }
   }
 
-  for (const page of ["index.html", "abaco.html", "prisma.html", "aritmetica.html", "complementos.html", "retos.html"]) {
+  for (const page of ["index.html", "abaco.html", "prisma.html", "aritmetica.html", "ciclos.html", "complementos.html", "retos.html"]) {
     const html = fs.readFileSync(path.join(ROOT, page), "utf8");
     assert.ok(html.includes("tokens-and-bench.css"), `Falta CSS en ${page}`);
     assert.ok(html.includes("shell-ui.js"), `Falta shell-ui.js en ${page}`);

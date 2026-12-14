@@ -14,6 +14,7 @@ colors:
   base-geo4: "#a3e635"
   base-bal3: "#c084fc"
   base-hex6: "#f472b6"
+  base-hep7: "#22c55e"
   base-oct: "#38bdf8"
   base-dec: "#e5b339"
   base-hex: "#fb923c"
@@ -75,6 +76,7 @@ El color nunca es adorno: identifica al instante qué sistema numérico gobierna
 - **Base 4 Geométrica (`B = 4`, `₄`):** `base-geo4` (`#a3e635`), rueda de 4 caras con glifos vectoriales `○, ∣, ═, △`.
 - **Trinario Balanceado (`B = 3±`, `₃±`):** `base-bal3` (`#c084fc`), balancín simétrico de 3 topes (`↓ = −1, • = 0, ↑ = +1`).
 - **Base 6 Hexal Alfabética (`B = 6`, `₆`):** `base-hex6` (`#f472b6`), rueda de 6 letras (`A = 0, B = 1, C = 2, D = 3, E = 4, F = 5`) que entrena la aritmética con letras antes de recorrerlas `+10` lugares en Hexadecimal (`A = 10 … F = 15`).
+- **Base 7 Arcoíris (`B = 7`, `₇`):** `base-hep7` (`#22c55e`), bloques cromáticos puros (`0` cristal transparente + `1` Rojo … `6` Violeta), con taller hermano en `ciclos.html` para Escala Musical (`Do–Si`) y Semana Bilingüe (`ES / EN`).
 - **Octal (`B = 8`, `₈`):** `base-oct` (`#38bdf8`), rueda estrella de 8 puntas (`0–7`).
 - **Decimal (`B = 10`, `₁₀`):** `base-dec` (`#e5b339`), engrane de 10 dientes (`0–9`, «Tierra Firme»).
 - **Hexadecimal (`B = 16`, `₁₆`):** `base-hex` (`#fb923c`), tambor de 16 caras (`0–9, A–F`).

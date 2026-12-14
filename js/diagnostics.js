@@ -8,6 +8,7 @@
 import { BASE_META, charToVal, formatInBase, valToChar } from "./radix-core.js";
 import {
   GEO4_GLYPHS,
+  HEP7_GLYPHS,
   HEX6_GLYPHS,
   formatHex6,
   getSystemSpec,
@@ -48,6 +49,21 @@ export function diagnoseOutOfBaseKey(rawKey, sysOrBase) {
       title: `«${ch}» no existe en Base 6 Hexal (A–F)`,
       message:
         "Solo existen 6 letras: A (0), B (1), C (2), D (3), E (4) y F (5) —las mismas 6 letras que en Hexadecimal valen 10 a 15.",
+    };
+  }
+
+  if (sysId === "hep7") {
+    const v = charToVal(ch);
+    if (v >= 7 && v <= 9) {
+      const as7 = tokensToDisplayString(formatInBase(v, 7), "hep7");
+      return {
+        title: `«${ch}» supera los 7 bloques de Base 7 Arcoíris`,
+        message: `Solo existen el bloque Transparente (0) y 6 colores (Rojo=1 … Violeta=6). ${v} unidades forman ${as7}₇.`,
+      };
+    }
+    return {
+      title: `«${ch}» no es una tecla de Base 7 Arcoíris`,
+      message: "Haz clic en los 7 cuadros grandes, usa la fila Q–W–E–R–T–Y–U (o 0–6) o gira la rueda del ratón.",
     };
   }
 
@@ -122,6 +138,8 @@ export function diagnoseWrongStep(step, typedChar, sysOrBase) {
           ? `${GEO4_GLYPHS[valToChar(expectedVal)].text} (${expectedVal})`
           : sysId === "hex6"
           ? `${HEX6_GLYPHS[valToChar(expectedVal)].text} (${expectedVal})`
+          : sysId === "hep7"
+          ? `${HEP7_GLYPHS[valToChar(expectedVal)].text} (${expectedVal})`
           : valToChar(expectedVal);
       return {
         title: `Agrupaste de 10 en 10, pero estás en ${BASE_META[base].name}`,
@@ -130,13 +148,23 @@ export function diagnoseWrongStep(step, typedChar, sysOrBase) {
     }
   }
 
-  // 2. Olvidar el préstamo en la resta
-  if (step.borrowed && typeof step.db === "number") {
-    const invertedDiff = Math.abs(step.effectiveTop - base - step.db);
-    if (typedVal === invertedDiff && typedVal !== expectedVal) {
+  // 2. Diagnóstico de resta por compensación («sumarle +1 al sustraendo»)
+  if (step.subCarryIn === 1 && typeof step.da === "number" && typeof step.db === "number") {
+    const withoutPlusOne = (step.da - step.db + base) % base;
+    if (typedVal === withoutPlusOne && typedVal !== expectedVal) {
+      return {
+        title: "¡Faltó sumarle +1 al sustraendo!",
+        message: `En la columna anterior sumaste +${base} arriba, así que aquí el sustraendo sube +1 (${step.db} + 1 = ${step.effectiveSub} → calcula ${step.effectiveTop} − ${step.effectiveSub}).`,
+      };
+    }
+  }
+
+  if (step.borrowed && typeof step.da === "number" && typeof step.effectiveSub === "number") {
+    const invertedDiff = step.effectiveSub - step.da;
+    if (invertedDiff >= 0 && invertedDiff < base && typedVal === invertedDiff && typedVal !== expectedVal) {
       return {
         title: "No restes el de arriba al de abajo",
-        message: `Pide 1 prestada a la izquierda: en Base ${base} esa canica vale +${base} unidades (${step.effectiveTop} − ${step.db}).`,
+        message: `Suma +${base} al de arriba (${step.effectiveTop} − ${step.effectiveSub}) y recuerda sumarle +1 al sustraendo de la columna izquierda.`,
       };
     }
   }

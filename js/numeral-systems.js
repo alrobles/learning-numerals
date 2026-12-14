@@ -38,6 +38,199 @@ export const HEX6_LETTER_TO_TOKEN = {
   F: "5",
 };
 
+export const HEP7_SKINS = [
+  { id: "color", label: "Bloques" },
+  { id: "notes", label: "♪ Notas (Do–Si)" },
+  { id: "days_es", label: "Días (ES)" },
+  { id: "days_en", label: "Days (EN)" },
+];
+
+export function getHep7Skin() {
+  return "color";
+}
+
+export function setHep7Skin(skinId) {
+  if (!HEP7_SKINS.some((s) => s.id === skinId)) return "color";
+  return skinId;
+}
+
+export const HEP7_GLYPHS = {
+  "0": {
+    val: 0,
+    code: "N",
+    qwerty: "Q",
+    transparent: true,
+    fill: "rgba(15, 23, 42, 0.24)",
+    stroke: "#94a3b8",
+    ink: "#f2efe6",
+    lightInk: "#1e293b",
+    text: "Transparente",
+    note: "Do",
+    hz: 261.63,
+    dayEs: "Do",
+    dayEs1: "D",
+    dayEsFull: "Domingo",
+    dayEn: "Su",
+    dayEnFull: "Sunday",
+    name: "Transparente / Cero (Do · Dom/Sun = 0)",
+  },
+  "1": {
+    val: 1,
+    code: "R",
+    qwerty: "W",
+    transparent: false,
+    fill: "#ef4444",
+    stroke: "#fca5a5",
+    ink: "#ffffff",
+    lightInk: "#ffffff",
+    text: "Rojo",
+    note: "Re",
+    hz: 293.66,
+    dayEs: "Lu",
+    dayEs1: "L",
+    dayEsFull: "Lunes",
+    dayEn: "Mo",
+    dayEnFull: "Monday",
+    name: "1 · Rojo (Re · Lun/Mon)",
+  },
+  "2": {
+    val: 2,
+    code: "J",
+    qwerty: "E",
+    transparent: false,
+    fill: "#f97316",
+    stroke: "#fdba74",
+    ink: "#090d12",
+    lightInk: "#090d12",
+    text: "Naranja",
+    note: "Mi",
+    hz: 329.63,
+    dayEs: "Ma",
+    dayEs1: "M",
+    dayEsFull: "Martes",
+    dayEn: "Tu",
+    dayEnFull: "Tuesday",
+    name: "2 · Naranja (Mi · Mar/Tue)",
+  },
+  "3": {
+    val: 3,
+    code: "A",
+    qwerty: "R",
+    transparent: false,
+    fill: "#eab308",
+    stroke: "#fde047",
+    ink: "#090d12",
+    lightInk: "#090d12",
+    text: "Amarillo",
+    note: "Fa",
+    hz: 349.23,
+    dayEs: "Mi",
+    dayEs1: "X",
+    dayEsFull: "Miércoles",
+    dayEn: "We",
+    dayEnFull: "Wednesday",
+    name: "3 · Amarillo (Fa · Mié/Wed)",
+  },
+  "4": {
+    val: 4,
+    code: "V",
+    qwerty: "T",
+    transparent: false,
+    fill: "#22c55e",
+    stroke: "#86efac",
+    ink: "#090d12",
+    lightInk: "#090d12",
+    text: "Verde",
+    note: "Sol",
+    hz: 392.0,
+    dayEs: "Ju",
+    dayEs1: "J",
+    dayEsFull: "Jueves",
+    dayEn: "Th",
+    dayEnFull: "Thursday",
+    name: "4 · Verde (Sol · Jue/Thu)",
+  },
+  "5": {
+    val: 5,
+    code: "Z",
+    qwerty: "Y",
+    transparent: false,
+    fill: "#0ea5e9",
+    stroke: "#7dd3fc",
+    ink: "#090d12",
+    lightInk: "#090d12",
+    text: "Azul Celeste",
+    note: "La",
+    hz: 440.0,
+    dayEs: "Vi",
+    dayEs1: "V",
+    dayEsFull: "Viernes",
+    dayEn: "Fr",
+    dayEnFull: "Friday",
+    name: "5 · Azul Celeste (La · Vie/Fri)",
+  },
+  "6": {
+    val: 6,
+    code: "L",
+    qwerty: "U",
+    transparent: false,
+    fill: "#9333ea",
+    stroke: "#d8b4fe",
+    ink: "#ffffff",
+    lightInk: "#ffffff",
+    text: "Violeta",
+    note: "Si",
+    hz: 493.88,
+    dayEs: "Sá",
+    dayEs1: "S",
+    dayEsFull: "Sábado",
+    dayEn: "Sa",
+    dayEnFull: "Saturday",
+    name: "6 · Violeta (Si · Sáb/Sat)",
+  },
+};
+
+export function getHep7BadgeText(tok, skin = "color") {
+  const g = HEP7_GLYPHS[String(tok)];
+  if (!g) return "";
+  if (skin === "notes") return g.note;
+  if (skin === "days_es") return g.dayEs;
+  if (skin === "days_en") return g.dayEn;
+  return "";
+}
+
+export function getHep7TokenTitle(tok, skin = "color") {
+  const g = HEP7_GLYPHS[String(tok)];
+  if (!g) return String(tok);
+  if (skin === "notes") return `♪${g.note}`;
+  if (skin === "days_es") return g.dayEsFull;
+  if (skin === "days_en") return g.dayEnFull;
+  return g.text;
+}
+
+export const HEP7_QWERTY_TO_TOKEN = {
+  Q: "0",
+  W: "1",
+  E: "2",
+  R: "3",
+  T: "4",
+  Y: "5",
+  U: "6",
+};
+
+export const HEP7_CODE_TO_TOKEN = {
+  N: "0",
+  T: "0",
+  R: "1",
+  J: "2",
+  O: "2",
+  A: "3",
+  V: "4",
+  Z: "5",
+  C: "5",
+  L: "6",
+};
+
 export const BAL3_GLYPHS = {
   T: { val: -1, text: "↓", name: "flecha abajo (menos 1)" },
   "0": { val: 0, text: "•", name: "punto de equilibrio (vale 0)" },
@@ -93,6 +286,18 @@ export const NUMERAL_SYSTEMS = {
     sub: "₆",
     tokens: ["0", "1", "2", "3", "4", "5"],
   },
+  hep7: {
+    id: "hep7",
+    baseNum: 7,
+    radix: 7,
+    kind: "chromatic",
+    signed: false,
+    usesCustomGlyphs: true,
+    name: "Base 7 Arcoíris",
+    short: "HEP7",
+    sub: "₇",
+    tokens: ["0", "1", "2", "3", "4", "5", "6"],
+  },
   "8": {
     id: "8",
     baseNum: 8,
@@ -135,6 +340,7 @@ export function resolveSystemId(sysOrBase) {
   const s = String(sysOrBase).trim().toLowerCase();
   if (s === "4" || s === "geo4") return "geo4";
   if (s === "6" || s === "hex6" || s === "hexal") return "hex6";
+  if (s === "7" || s === "hep7" || s === "heptal" || s === "rainbow") return "hep7";
   if (s === "bal3" || s === "3b" || s === "ternary") return "bal3";
   if (NUMERAL_SYSTEMS[s]) return s;
   throw new Error(`Sistema numérico desconocido: ${sysOrBase}`);
@@ -188,9 +394,50 @@ export function parseHex6(rawStr) {
 }
 
 /**
+ * Formatea un entero no negativo con códigos de iniciales cromáticas de Base 7 (N, R, J, A, V, Z, L).
+ * Ejemplos: 0n -> "N" (Negro), 1n -> "R" (Rojo), 7n -> "RN" ([Rojo][Negro]), 42n -> "LN" ([Violeta][Negro]).
+ */
+export function formatHep7Codes(value, minDigits = 1) {
+  const n = normalizeBigInt(value);
+  return formatInBase(n, 7, minDigits)
+    .split("")
+    .map((ch) => (HEP7_GLYPHS[ch] ? HEP7_GLYPHS[ch].code : ch))
+    .join("");
+}
+
+/**
+ * Parsea una cadena de Base 7 escrita con códigos cromáticos (N,R,J,A,V,Z,L) o dígitos 0–6.
+ */
+export function parseHep7(rawStr) {
+  const clean = String(rawStr ?? "")
+    .trim()
+    .replace(/^0[rR]/, "")
+    .replace(/[\s_·-]/g, "")
+    .toUpperCase();
+  if (!clean.length) {
+    throw new Error("Escribe códigos de color (N, R, J, A, V, Z, L) o cifras 0–6.");
+  }
+  if (/^[0-6]+$/.test(clean)) {
+    return clean.split("").reduce((acc, ch) => acc * 7n + BigInt(Number(ch)), 0n);
+  }
+  let acc = 0n;
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const tok = HEP7_CODE_TO_TOKEN[ch];
+    if (tok === undefined) {
+      throw new Error(
+        `«${ch}» no es un color de Base 7. Usa N (Negro=0), R (Rojo=1), J (Naranja=2), A (Amarillo=3), V (Verde=4), Z (Azul=5) o L (Violeta=6).`
+      );
+    }
+    acc = acc * 7n + BigInt(Number(tok));
+  }
+  return acc;
+}
+
+/**
  * Convierte una cadena de tokens canónicos ('1T0', '312' o '110' en hex6) a glifos legibles ('↑↓•', '△|=' o 'BBA').
  */
-export function tokensToDisplayString(tokenStr, sysOrBase) {
+export function tokensToDisplayString(tokenStr, sysOrBase, skin = "color") {
   const id = resolveSystemId(sysOrBase);
   const str = String(tokenStr ?? "");
   if (id === "geo4") {
@@ -205,6 +452,12 @@ export function tokensToDisplayString(tokenStr, sysOrBase) {
       .map((ch) => (HEX6_GLYPHS[ch] ? HEX6_GLYPHS[ch].text : ch))
       .join("");
   }
+  if (id === "hep7") {
+    const parts = str
+      .split("")
+      .map((ch) => (HEP7_GLYPHS[ch] ? getHep7TokenTitle(ch, skin) : ch));
+    return parts.length > 1 ? `[${parts.join("·")}]` : parts.join("");
+  }
   if (id === "bal3") {
     return str
       .split("")
@@ -214,17 +467,17 @@ export function tokensToDisplayString(tokenStr, sysOrBase) {
   return str;
 }
 
-export function tokensToInlineHTML(tokenStr, sysOrBase, sizePx = 15) {
+export function tokensToInlineHTML(tokenStr, sysOrBase, sizePx = 15, skin = "color") {
   const id = resolveSystemId(sysOrBase);
   const str = String(tokenStr ?? "");
   if (id === "hex6") {
     return `<strong class="mono" style="color:var(--base-6);">${tokensToDisplayString(str, "hex6")}</strong>`;
   }
-  if (id !== "geo4" && id !== "bal3") return str;
+  if (id !== "geo4" && id !== "bal3" && id !== "hep7") return str;
   const inner = str
     .split("")
     .map((ch) => {
-      const svg = renderGlyphSVG(id, ch, sizePx);
+      const svg = renderGlyphSVG(id, ch, sizePx, skin);
       return svg
         ? `<span style="display:inline-flex;vertical-align:-2px;margin:0 1px;">${svg}</span>`
         : ch;
@@ -237,7 +490,7 @@ export function tokensToInlineHTML(tokenStr, sysOrBase, sizePx = 15) {
  * Devuelve el SVG vectorial nítido (string HTML) para un token de `geo4` o `bal3`.
  * Evita por completo cuadros rotos ("tofu") en fuentes locales offline.
  */
-export function renderGlyphSVG(sysOrBase, token, sizePx = 26) {
+export function renderGlyphSVG(sysOrBase, token, sizePx = 26, skin = "color") {
   const id = resolveSystemId(sysOrBase);
   const ch = String(token).toUpperCase();
 
@@ -272,6 +525,40 @@ export function renderGlyphSVG(sysOrBase, token, sizePx = 26) {
     return `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 24 24" aria-label="${label}" role="img" style="display:block;">${inner}</svg>`;
   }
 
+  if (id === "hep7" && HEP7_GLYPHS[ch]) {
+    const g = HEP7_GLYPHS[ch];
+    const badge = getHep7BadgeText(ch, skin);
+    const isLight =
+      typeof document !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "light";
+    let inner = "";
+    if (ch === "0") {
+      // Bloque Cero Transparente (estilo Numberblocks 0: cristal transparente con marco doble)
+      const frameCol = isLight ? "#475569" : "#cbd5e1";
+      const glassFill = isLight ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.25)";
+      inner = `
+        <rect x="2.1" y="2.1" width="19.8" height="19.8" rx="5.2" fill="${glassFill}" stroke="${frameCol}" stroke-width="1.85" stroke-dasharray="${badge ? "none" : "3.2 2"}"/>
+        ${
+          badge
+            ? ""
+            : `<rect x="5.4" y="5.4" width="13.2" height="13.2" rx="3" fill="none" stroke="${frameCol}" stroke-opacity="0.45" stroke-width="1.1"/>`
+        }
+      `;
+    } else {
+      // Bloque numérico coloreado (1=Rojo .. 6=Violeta) con brillo superior
+      inner = `
+        <rect x="2.1" y="2.1" width="19.8" height="19.8" rx="5.2" fill="${g.fill}" stroke="${g.stroke}" stroke-width="1.5"/>
+        <path d="M5.5 4.8H18.5" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" stroke-linecap="round"/>
+      `;
+    }
+    if (badge) {
+      const txtCol = ch === "0" ? (isLight ? g.lightInk : g.ink) : g.ink;
+      const fSize = badge.length >= 3 ? "8.2" : "9.8";
+      inner += `<text x="12" y="15.3" text-anchor="middle" fill="${txtCol}" font-family="'JetBrains Mono', monospace" font-weight="800" font-size="${fSize}">${badge}</text>`;
+    }
+    return `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 24 24" aria-label="${g.name}" role="img" style="display:block;">${inner}</svg>`;
+  }
+
   return null;
 }
 
@@ -292,21 +579,34 @@ export function mapKeyboardEventToToken(ev, sysOrBase) {
     if (rawKey === "ArrowDown" || rawKey === "s" || rawKey === "S" || rawKey === "-" || rawKey === "t" || rawKey === "T") {
       return { token: "T", valid: true };
     }
-    // Si pulsa un dígito 2..9 o A..F en bal3, reportar como tecla fuera de sistema
-    const up = rawKey.toUpperCase();
-    if (up.length === 1 && "23456789ABCDEF".includes(up)) {
-      return { token: up, valid: false };
+    const upBal = rawKey.toUpperCase();
+    if (upBal.length === 1 && "23456789ABCDEF".includes(upBal)) {
+      return { token: upBal, valid: false };
     }
     return null;
   }
 
   if (id === "hex6") {
-    const up = rawKey.toUpperCase();
-    if (up.length === 1 && HEX6_LETTER_TO_TOKEN[up] !== undefined) {
-      return { token: HEX6_LETTER_TO_TOKEN[up], valid: true };
+    const upHex6 = rawKey.toUpperCase();
+    if (upHex6.length === 1 && HEX6_LETTER_TO_TOKEN[upHex6] !== undefined) {
+      return { token: HEX6_LETTER_TO_TOKEN[upHex6], valid: true };
     }
-    if (up.length === 1 && /^[0-9G-Z]$/.test(up)) {
-      return { token: up, valid: false };
+    if (upHex6.length === 1 && /^[0-9G-Z]$/.test(upHex6)) {
+      return { token: upHex6, valid: false };
+    }
+    return null;
+  }
+
+  if (id === "hep7") {
+    const upHep = rawKey.toUpperCase();
+    if (upHep.length === 1 && HEP7_QWERTY_TO_TOKEN[upHep] !== undefined) {
+      return { token: HEP7_QWERTY_TO_TOKEN[upHep], valid: true };
+    }
+    if (upHep.length === 1 && "0123456".includes(upHep)) {
+      return { token: upHep, valid: true };
+    }
+    if (upHep.length === 1 && "789".includes(upHep)) {
+      return { token: upHep, valid: false };
     }
     return null;
   }
@@ -384,6 +684,33 @@ export function renderHex6StripHTML() {
       `
         )
         .join("")}
+    </div>
+  `;
+}
+
+export function renderHep7StripHTML() {
+  const items = ["0", "1", "2", "3", "4", "5", "6"].map((tok) => ({
+    tok,
+    ...HEP7_GLYPHS[tok],
+  }));
+  return `
+    <div class="hep7-strip" role="region" aria-label="Regleta cromática de Base 7 Arcoíris">
+      <span style="font-size:0.86rem;font-weight:700;color:var(--ink-ivory);margin-right:4px;">
+        Bloques Base 7 (teclas Q–U o clic · 7 = arcoíris completo):
+      </span>
+      ${items
+        .map(
+          (it) => `
+        <span class="hex-chip" style="display:inline-flex;align-items:center;gap:6px;">
+          <span style="display:inline-flex;">${renderGlyphSVG("hep7", it.tok, 20, "color")}</span>
+          <span><strong>${it.val === 0 ? "Transparente" : it.text}</strong> = ${it.val} <small style="color:var(--ink-muted);">[${it.qwerty}]</small></span>
+        </span>
+      `
+        )
+        .join("")}
+      <a href="ciclos.html" class="hep7-skin-btn" style="text-decoration:none;margin-left:auto;">
+        Ir a Música (Do–Si) y Semana →
+      </a>
     </div>
   `;
 }

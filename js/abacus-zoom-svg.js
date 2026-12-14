@@ -5,7 +5,7 @@
  */
 
 import { valToChar } from "./radix-core.js";
-import { getSystemSpec, resolveSystemId, tokensToDisplayString } from "./numeral-systems.js";
+import { HEP7_GLYPHS, getSystemSpec, resolveSystemId, tokensToDisplayString } from "./numeral-systems.js";
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -35,6 +35,7 @@ export function getSvgThemePalette(sysId) {
     geo4: isLight ? "#4d7c0f" : "#a3e635",
     bal3: isLight ? "#7e22ce" : "#c084fc",
     hex6: isLight ? "#be185d" : "#f472b6",
+    hep7: isLight ? "#15803d" : "#22c55e",
     "8": isLight ? "#0284c7" : "#38bdf8",
     "10": isLight ? "#b47809" : "#e5b339",
     "16": isLight ? "#c2410c" : "#fb923c",
@@ -73,6 +74,40 @@ function appendGeo4CenterGlyph(parentG, digit, scale = 1, stroke = "#f2efe6") {
     g.appendChild(svgEl("line", { x1: -6.5, y1: 3, x2: 6.5, y2: 3, stroke, "stroke-width": 2.4, "stroke-linecap": "round" }));
   } else {
     g.appendChild(svgEl("polygon", { points: "0,-7 7,6 -7,6", fill: "none", stroke, "stroke-width": 2.2, "stroke-linejoin": "round" }));
+  }
+  parentG.appendChild(g);
+}
+
+function appendHep7CenterTile(parentG, digit, scale = 1, isLight = false) {
+  const g = svgEl("g", { transform: `scale(${scale})` });
+  const spec = HEP7_GLYPHS[String(digit)] || HEP7_GLYPHS["0"];
+  if (digit === 0) {
+    g.appendChild(
+      svgEl("rect", {
+        x: -8,
+        y: -8,
+        width: 16,
+        height: 16,
+        rx: 4,
+        fill: isLight ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.35)",
+        stroke: isLight ? "#475569" : "#cbd5e1",
+        "stroke-width": 1.5,
+        "stroke-dasharray": "2.6 1.6",
+      })
+    );
+  } else {
+    g.appendChild(
+      svgEl("rect", {
+        x: -8,
+        y: -8,
+        width: 16,
+        height: 16,
+        rx: 4,
+        fill: spec.fill,
+        stroke: spec.stroke,
+        "stroke-width": 1.35,
+      })
+    );
   }
   parentG.appendChild(g);
 }
@@ -202,12 +237,22 @@ export function buildMechanicalNode(
       const tx = Math.cos(aRad) * (radius + 1);
       const ty = Math.sin(aRad) * (radius + 1);
       const isCarryDetent = t === base - 1;
+      const toothFill =
+        sysId === "hep7"
+          ? t === 0
+            ? "#64748b"
+            : HEP7_GLYPHS[String(t)].fill
+          : isCarryDetent
+          ? pal.gold
+          : digit > 0
+          ? pal.accent
+          : pal.toothIdle;
       toothGroup.appendChild(
         svgEl("circle", {
           cx: tx.toFixed(1),
           cy: ty.toFixed(1),
-          r: base === 16 ? 2.6 : 3.4,
-          fill: isCarryDetent ? pal.gold : digit > 0 ? pal.accent : pal.toothIdle,
+          r: base === 16 ? 2.6 : sysId === "hep7" ? 3.8 : 3.4,
+          fill: toothFill,
         })
       );
     }
@@ -232,6 +277,8 @@ export function buildMechanicalNode(
 
   if (sysId === "geo4") {
     appendGeo4CenterGlyph(g, digit, radius > 30 ? 1.55 : 0.95, pal.inkPrimary);
+  } else if (sysId === "hep7") {
+    appendHep7CenterTile(g, digit, radius > 30 ? 1.75 : 1.05, pal.isLight);
   } else {
     const ch = tokensToDisplayString(valToChar(digit), sysId);
     const txt = svgEl("text", {

@@ -9,6 +9,8 @@
 
 import { BASE_META, formatInBase, groupBits, valToChar } from "./radix-core.js";
 import {
+  HEP7_GLYPHS,
+  getHep7BadgeText,
   getSystemSpec,
   renderGlyphSVG,
   resolveSystemId,
@@ -31,7 +33,7 @@ function setupHiDPICanvas(canvas, logicalWidth, logicalHeight) {
  * Dibuja en Canvas 2D una secuencia de glifos vectoriales de `geo4` (○, |, ═, △) o `bal3` (↓, •, ↑)
  * sin depender de soporte Unicode en la fuente monospace local. Devuelve el ancho ocupado en px.
  */
-function drawCustomGlyphSequence(ctx, sysId, tokenStr, startX, centerY, glyphSize, color) {
+function drawCustomGlyphSequence(ctx, sysId, tokenStr, startX, centerY, glyphSize, color, skin = "color") {
   const chars = String(tokenStr).split("");
   const step = glyphSize + 4;
   ctx.save();
@@ -91,6 +93,51 @@ function drawCustomGlyphSequence(ctx, sysId, tokenStr, startX, centerY, glyphSiz
         ctx.arc(cx, centerY, Math.max(2.3, r * 0.45), 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (sysId === "hep7") {
+      const g = HEP7_GLYPHS[ch] || HEP7_GLYPHS["0"];
+      const badge = getHep7BadgeText(ch, skin);
+      const box = glyphSize * 0.92;
+      const x0 = cx - box * 0.5;
+      const y0 = centerY - box * 0.5;
+      const rad = Math.max(2.5, box * 0.24);
+      const isLight =
+        typeof document !== "undefined" &&
+        document.documentElement.getAttribute("data-theme") === "light";
+
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x0, y0, box, box, rad);
+      } else {
+        ctx.rect(x0, y0, box, box);
+      }
+      if (ch === "0") {
+        ctx.fillStyle = isLight ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.3)";
+        ctx.fill();
+        ctx.lineWidth = 1.35;
+        ctx.strokeStyle = isLight ? "#475569" : "#cbd5e1";
+        if (!badge && ctx.setLineDash) ctx.setLineDash([2.5, 1.8]);
+        ctx.stroke();
+        if (ctx.setLineDash) ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = g.fill;
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = g.stroke;
+        ctx.stroke();
+      }
+
+      if (badge) {
+        const fPx = Math.max(6.8, box * (badge.length >= 3 ? 0.42 : 0.5));
+        ctx.fillStyle = ch === "0" ? (isLight ? g.lightInk : g.ink) : g.ink;
+        ctx.font = `800 ${fPx.toFixed(1)}px 'JetBrains Mono', monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(badge, cx, centerY + 0.5);
+      }
+      // Restaurar estilos base del bucle
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(1.8, glyphSize * 0.14);
     }
   });
 
@@ -108,6 +155,7 @@ function getThemeColors(sysOrBase) {
     geo4: isLight ? "#4d7c0f" : "#a3e635",
     bal3: isLight ? "#7e22ce" : "#c084fc",
     hex6: isLight ? "#be185d" : "#f472b6",
+    hep7: isLight ? "#15803d" : "#22c55e",
     "8": isLight ? "#0284c7" : "#38bdf8",
     "10": isLight ? "#b47809" : "#e5b339",
     "16": isLight ? "#c2410c" : "#fb923c",
@@ -124,7 +172,7 @@ function getThemeColors(sysOrBase) {
   };
 }
 
-export function drawMultiplesRadar(canvas, divisorBig, partialBig, sysOrBase, revealAnswer = false) {
+export function drawMultiplesRadar(canvas, divisorBig, partialBig, sysOrBase, revealAnswer = false, skin = "color") {
   const sysId = resolveSystemId(sysOrBase);
   const base = getSystemSpec(sysId).radix;
   const width = canvas.clientWidth || 380;
@@ -142,13 +190,15 @@ export function drawMultiplesRadar(canvas, divisorBig, partialBig, sysOrBase, re
   ctx.fillStyle = c.ink;
   ctx.font = "700 13px 'Manrope', sans-serif";
   const dRaw = formatInBase(divisorBig, base);
-  if (sysId === "geo4") {
+  if (sysId === "geo4" || sysId === "hep7") {
     ctx.fillText("Escalera de múltiplos de", 12, 24);
     const wLbl = ctx.measureText("Escalera de múltiplos de ").width;
-    const gw = drawCustomGlyphSequence(ctx, "geo4", dRaw, 14 + wLbl, 19.5, 14, c.accent);
-    ctx.fillStyle = c.muted;
-    ctx.font = "600 12px 'JetBrains Mono', monospace";
-    ctx.fillText(`(${dRaw}₄)`, 18 + wLbl + gw, 24);
+    const gw = drawCustomGlyphSequence(ctx, sysId, dRaw, 14 + wLbl, 19.5, 15, c.accent, skin);
+    if (sysId === "geo4") {
+      ctx.fillStyle = c.muted;
+      ctx.font = "600 12px 'JetBrains Mono', monospace";
+      ctx.fillText(`(${dRaw}₄)`, 18 + wLbl + gw, 24);
+    }
   } else {
     const dStr = tokensToDisplayString(dRaw, sysId);
     ctx.fillText(`Escalera de múltiplos de ${dStr}${spec.sub}`, 12, 24);
@@ -169,7 +219,7 @@ export function drawMultiplesRadar(canvas, divisorBig, partialBig, sysOrBase, re
       ctx.fillRect(8, y, width - 16, rowH - 3);
     }
 
-    const barStartX = sysId === "geo4" ? 182 : 166;
+    const barStartX = sysId === "geo4" || sysId === "hep7" ? 184 : 166;
     const barMaxW = Math.max(54, width - barStartX - 56);
     const barW = Math.max(6, (Number(item.productBig) / maxProd) * barMaxW);
     ctx.fillStyle = isHit ? c.emerald : c.accent;
@@ -178,21 +228,23 @@ export function drawMultiplesRadar(canvas, divisorBig, partialBig, sysOrBase, re
     ctx.globalAlpha = 1;
 
     const rowCol = isHit ? c.emerald : c.ink;
-    if (sysId === "geo4") {
+    if (sysId === "geo4" || sysId === "hep7") {
       const cy = y + (rowH - 3) * 0.5;
       let curX = 14;
-      curX += drawCustomGlyphSequence(ctx, "geo4", item.factorChar, curX, cy, 14, rowCol) + 7;
+      curX += drawCustomGlyphSequence(ctx, sysId, item.factorChar, curX, cy, 15, rowCol, skin) + 7;
       ctx.fillStyle = c.muted;
       ctx.font = "700 12.5px 'JetBrains Mono', monospace";
       ctx.fillText("×", curX, y + rowH - 9);
       curX += 14;
-      curX += drawCustomGlyphSequence(ctx, "geo4", dRaw, curX, cy, 14, c.accent) + 7;
+      curX += drawCustomGlyphSequence(ctx, sysId, dRaw, curX, cy, 15, c.accent, skin) + 7;
       ctx.fillStyle = c.muted;
       ctx.fillText("→", curX, y + rowH - 9);
       curX += 16;
-      curX += drawCustomGlyphSequence(ctx, "geo4", item.productBaseStr, curX, cy, 14, rowCol) + 4;
-      ctx.font = "600 11px 'JetBrains Mono', monospace";
-      ctx.fillText(`(${item.productBaseStr}₄)`, curX, y + rowH - 9);
+      curX += drawCustomGlyphSequence(ctx, sysId, item.productBaseStr, curX, cy, 15, rowCol, skin) + 4;
+      if (sysId === "geo4") {
+        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillText(`(${item.productBaseStr}₄)`, curX, y + rowH - 9);
+      }
     } else {
       ctx.fillStyle = rowCol;
       ctx.font = "700 13px 'JetBrains Mono', monospace";
@@ -262,7 +314,7 @@ export function drawBalancedThermometer(canvas, thermo, revealAnswer = false) {
   });
 }
 
-export function drawBaseTableCanvas(canvas, sysOrBase, op = "mul", hlA = -1, hlB = -1) {
+export function drawBaseTableCanvas(canvas, sysOrBase, op = "mul", hlA = -1, hlB = -1, skin = "color") {
   const sysId = resolveSystemId(sysOrBase);
 
   if (sysId === "bal3") {
@@ -368,19 +420,20 @@ export function drawBaseTableCanvas(canvas, sysOrBase, op = "mul", hlA = -1, hlB
       ctx.strokeRect(x, y, cell - 1, cell - 1);
 
       const drawCol = isCross ? "#090d12" : isHeader ? c.accent : c.ink;
-      if (sysId === "geo4" && !(r === -1 && col === -1)) {
+      if ((sysId === "geo4" || sysId === "hep7") && !(r === -1 && col === -1)) {
         const rawTok =
           r === -1 ? valToChar(col) : col === -1 ? valToChar(r) : formatInBase(op === "add" ? r + col : r * col, base);
-        const gSize = rawTok.length > 1 ? 12.5 : 15;
+        const gSize = rawTok.length > 1 ? (sysId === "hep7" ? 13 : 12.5) : (sysId === "hep7" ? 17 : 15);
         const seqW = rawTok.length * (gSize + 4) - 4;
         drawCustomGlyphSequence(
           ctx,
-          "geo4",
+          sysId,
           rawTok,
           x + (cell - 1 - seqW) / 2,
           y + (cell - 1) / 2,
           gSize,
-          drawCol
+          drawCol,
+          skin
         );
         continue;
       }

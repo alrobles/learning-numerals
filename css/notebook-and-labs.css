@@ -627,3 +627,99 @@
   font-size: 0.68rem;
   color: var(--ink-muted);
 }
+
+/* Base 7 Arcoíris y Resta +1 al Sustraendo */
+.base-pill[aria-pressed="true"][data-b="hep7"],
+.base-pill[aria-pressed="true"][data-b="7"] {
+  background: var(--base-7-soft);
+  border-color: var(--base-7);
+  color: var(--ink-ivory);
+}
+
+.hep7-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--base-7-soft);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.hep7-skin-btn {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-recess);
+  color: var(--ink-silver);
+  cursor: pointer;
+}
+
+.hep7-skin-btn:hover {
+  background: var(--surface-chamber-hi);
+  color: var(--ink-ivory);
+}
+
+.rainbow-pad-tile {
+  min-width: 84px;
+  min-height: 82px;
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-recess);
+  color: var(--ink-ivory);
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: transform 0.12s ease-out, border-color 0.12s ease-out;
+}
+
+.rainbow-pad-tile:hover,
+.rainbow-pad-tile.dial-selected {
+  transform: translateY(-2px);
+  background: var(--surface-chamber-hi);
+  border-color: var(--tile-accent, var(--base-7));
+}
+
+.rainbow-pad-name {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rainbow-pad-key {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+.nb-cell.has-sub-plus-one {
+  position: relative;
+}
+
+.sub-plus-one-corner {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  z-index: 2;
+  pointer-events: none;
+  display: inline-flex;
+  transform: scale(0.9);
+}
+
+.sub-plus-one-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}

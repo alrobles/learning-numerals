@@ -56,7 +56,7 @@ export function evaluateCarryBet(plan, betBucket) {
    ========================================================================== */
 
 export function createWheelDetectiveRound(
-  allowedSystems = ["2", "geo4", "hex6", "8", "10", "16"],
+  allowedSystems = ["2", "geo4", "hex6", "hep7", "8", "10", "16"],
   rng = Math.random
 ) {
   const candidates = allowedSystems

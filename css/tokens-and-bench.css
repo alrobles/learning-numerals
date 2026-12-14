@@ -1,5 +1,5 @@
 @import url("../fonts/fonts.css");
-@import url("./notebook-and-labs.css?v=20261213a");
+@import url("./notebook-and-labs.css?v=20261214b");
 
 :root {
   --void-slate: #090d12;
@@ -20,6 +20,8 @@
   --base-bal3-soft: rgba(192, 132, 252, 0.15);
   --base-6: #f472b6;
   --base-6-soft: rgba(244, 114, 182, 0.15);
+  --base-7: #22c55e;
+  --base-7-soft: rgba(34, 197, 94, 0.14);
   --base-8: #38bdf8;
   --base-8-soft: rgba(56, 189, 248, 0.14);
   --base-10: #e5b339;
@@ -71,6 +73,8 @@
   --base-bal3-soft: rgba(126, 34, 206, 0.13);
   --base-6: #be185d;
   --base-6-soft: rgba(190, 24, 93, 0.13);
+  --base-7: #15803d;
+  --base-7-soft: rgba(21, 128, 61, 0.13);
   --base-8: #0284c7;
   --base-8-soft: rgba(2, 132, 199, 0.13);
   --base-10: #b47809;
@@ -106,6 +110,11 @@
 [data-base="hex6"] {
   --active-accent: var(--base-6);
   --active-soft: var(--base-6-soft);
+}
+[data-base="7"],
+[data-base="hep7"] {
+  --active-accent: var(--base-7);
+  --active-soft: var(--base-7-soft);
 }
 [data-base="8"] {
   --active-accent: var(--base-8);
@@ -424,6 +433,8 @@ sub.base-sub {
 .base-pill[data-b="bal3"] .dot { background: var(--base-bal3); }
 .base-pill[data-b="hex6"] .dot,
 .base-pill[data-b="6"] .dot { background: var(--base-6); }
+.base-pill[data-b="hep7"] .dot,
+.base-pill[data-b="7"] .dot { background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #0ea5e9, #9333ea, #ef4444); }
 .base-pill[data-b="8"] .dot { background: var(--base-8); }
 .base-pill[data-b="10"] .dot { background: var(--base-10); }
 .base-pill[data-b="16"] .dot { background: var(--base-16); }

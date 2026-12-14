@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cuaderno Dual Multibase (+, −, ×, ÷) · Bases y Gravedad</title>
-  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261213a" />
+  <link rel="stylesheet" href="css/tokens-and-bench.css?v=20261214b" />
 </head>
 <body>
   <div id="topbarHost"></div>
@@ -24,6 +24,7 @@
         <button type="button" class="base-pill" data-b="geo4" aria-pressed="false"><span class="dot"></span>Base 4 (○∣═△)</button>
         <button type="button" class="base-pill" data-b="bal3" aria-pressed="false"><span class="dot"></span>Trinario (↓•↑)</button>
         <button type="button" class="base-pill" data-b="hex6" aria-pressed="false"><span class="dot"></span>Hexal 6 (A–F)</button>
+        <button type="button" class="base-pill" data-b="hep7" aria-pressed="false"><span class="dot"></span>Arcoíris (7)</button>
         <button type="button" class="base-pill" data-b="16" aria-pressed="false"><span class="dot"></span>Hexadecimal (16)</button>
         <button type="button" class="base-pill" data-b="10" aria-pressed="false"><span class="dot"></span>Decimal (10)</button>
       </div>
@@ -114,7 +115,15 @@
       setStoryBox,
     } from "./js/shell-ui.js";
     import { formatInBase, parseInBase } from "./js/radix-core.js";
-    import { formatHex6, getSystemSpec, parseHex6, resolveSystemId, tokensToDisplayString } from "./js/numeral-systems.js";
+    import {
+      formatHep7Codes,
+      formatHex6,
+      getSystemSpec,
+      parseHep7,
+      parseHex6,
+      resolveSystemId,
+      tokensToDisplayString,
+    } from "./js/numeral-systems.js";
     import {
       applyAbacusStepAction,
       planSystemOperation,
@@ -160,6 +169,7 @@
     function formatOperandForInput(valBig, sysId) {
       if (sysId === "bal3") return tokensToDisplayString(formatBal3(valBig), "bal3");
       if (sysId === "hex6") return formatHex6(valBig < 0n ? 0n : valBig);
+      if (sysId === "hep7") return formatHep7Codes(valBig < 0n ? 0n : valBig);
       const bNum = getSystemSpec(sysId).radix;
       return formatInBase(valBig < 0n ? 0n : valBig, bNum);
     }
@@ -167,6 +177,7 @@
     function parseOperandFromInput(rawStr, sysId) {
       if (sysId === "bal3") return parseBal3(rawStr);
       if (sysId === "hex6") return parseHex6(rawStr);
+      if (sysId === "hep7") return parseHep7(rawStr);
       const bNum = getSystemSpec(sysId).radix;
       return parseInBase(rawStr, bNum);
     }
@@ -367,11 +378,11 @@
 
       const b = getSystemSpec(sysId).radix;
       if (state.op === "add") {
-        const max = b <= 4 ? 22 : b === 6 ? 45 : b === 8 ? 63 : 120;
+        const max = b <= 4 ? 22 : b <= 7 ? 52 : b === 8 ? 63 : 120;
         state.aBig = rand(b, max);
         state.bBig = rand(2, Math.max(4, Math.floor(max / 2)));
       } else if (state.op === "sub") {
-        const max = b <= 4 ? 30 : b === 6 ? 70 : b === 8 ? 120 : 180;
+        const max = b <= 4 ? 30 : b <= 7 ? 80 : b === 8 ? 120 : 180;
         const x = rand(b + 2, max);
         const y = rand(2, Number(x) - 1);
         state.aBig = x;
@@ -398,7 +409,7 @@
     document.querySelectorAll("#workBaseBar .base-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
         state.sysId = resolveSystemId(pill.dataset.b);
-        if (["8", "16", "geo4", "hex6"].includes(state.sysId) && state.op === "div") {
+        if (["8", "16", "geo4", "hex6", "hep7"].includes(state.sysId) && state.op === "div") {
           state.divMode = "written";
           document.getElementById("btnDivWritten").setAttribute("aria-pressed", "true");
           document.getElementById("btnDivDirect").setAttribute("aria-pressed", "false");
